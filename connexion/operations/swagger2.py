@@ -22,6 +22,24 @@ COLLECTION_FORMAT_MAPPING = {
     "pipes": {"style": "pipeDelimited", "explode": False},
 }
 
+# JSON Schema validation keywords a Swagger 2 parameter can carry. When
+# translating form parameters to an OpenAPI 3 schema, these must be carried
+# over so the declared limits are enforced on the formData path as well.
+VALIDATION_KEYWORDS = (
+    "maximum",
+    "exclusiveMaximum",
+    "minimum",
+    "exclusiveMinimum",
+    "maxLength",
+    "minLength",
+    "pattern",
+    "maxItems",
+    "minItems",
+    "uniqueItems",
+    "enum",
+    "multipleOf",
+)
+
 
 class Swagger2Operation(AbstractOperation):
     """
@@ -268,6 +286,11 @@ class Swagger2Operation(AbstractOperation):
                 format_ = param.get("format")
                 if format_ is not None:
                     prop["format"] = format_
+
+                for keyword in VALIDATION_KEYWORDS:
+                    value = param.get(keyword)
+                    if value is not None:
+                        prop[keyword] = value
 
             default = param.get("default")
             if default is not None:
