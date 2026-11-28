@@ -54,9 +54,9 @@ def test_form_transformation_carries_validation_keywords():
         },
     ]
 
-    properties = Swagger2Operation._transform_form(
-        mock_self, swagger_form_parameters
-    )["schema"]["properties"]
+    properties = Swagger2Operation._transform_form(mock_self, swagger_form_parameters)[
+        "schema"
+    ]["properties"]
 
     assert properties["int_param"] == {
         "type": "integer",
@@ -99,9 +99,9 @@ def test_form_transformation_carries_falsy_keyword_values():
         }
     ]
 
-    properties = Swagger2Operation._transform_form(
-        mock_self, swagger_form_parameters
-    )["schema"]["properties"]
+    properties = Swagger2Operation._transform_form(mock_self, swagger_form_parameters)[
+        "schema"
+    ]["properties"]
 
     assert properties["param"] == {
         "type": "integer",
@@ -128,9 +128,7 @@ def test_form_transformation_without_constraints_unchanged():
         }
     ]
 
-    assert Swagger2Operation._transform_form(
-        mock_self, swagger_form_parameters
-    ) == {
+    assert Swagger2Operation._transform_form(mock_self, swagger_form_parameters) == {
         "schema": {
             "type": "object",
             "properties": {
