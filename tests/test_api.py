@@ -218,3 +218,36 @@ def mock_api_logger(monkeypatch):
     mocked_logger = MagicMock(name="mocked_logger")
     monkeypatch.setattr("connexion.apis.abstract.logger", mocked_logger)
     return mocked_logger
+
+
+def test_server_url_undeclared_variable():
+    # regression test for https://github.com/spec-first/connexion/issues/2157:
+    # an undeclared template variable in the server URL must not surface as a
+    # bare KeyError when base_path is read
+    spec = Specification.from_dict(
+        {
+            "openapi": "3.0.0",
+            "info": {"title": "t", "version": "1.0"},
+            "servers": [{"url": "https://example.com/{version}/api"}],
+            "paths": {},
+        }
+    )
+    with pytest.raises(InvalidSpecification, match="version"):
+        spec.base_path
+
+
+def test_server_url_declared_variable():
+    spec = Specification.from_dict(
+        {
+            "openapi": "3.0.0",
+            "info": {"title": "t", "version": "1.0"},
+            "servers": [
+                {
+                    "url": "https://example.com/{version}/api",
+                    "variables": {"version": {"default": "v1"}},
+                }
+            ],
+            "paths": {},
+        }
+    )
+    assert spec.base_path == "/v1/api"

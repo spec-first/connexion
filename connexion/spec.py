@@ -319,9 +319,15 @@ class OpenAPISpecification(Specification):
             # assume we're the first server in list
             server = copy.deepcopy(servers[0])
             server_vars = server.pop("variables", {})
-            server["url"] = server["url"].format(
-                **{k: v["default"] for k, v in server_vars.items()}
-            )
+            defaults = {k: v["default"] for k, v in server_vars.items()}
+            try:
+                server["url"] = server["url"].format(**defaults)
+            except KeyError as e:
+                raise InvalidSpecification(
+                    f"Server url '{server['url']}' uses template variable "
+                    f"'{e.args[0]}' which is not declared in the server "
+                    "'variables'"
+                ) from e
             base_path = urlsplit(server["url"]).path
         except IndexError:
             base_path = ""
