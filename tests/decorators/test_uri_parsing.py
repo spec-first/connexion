@@ -474,3 +474,55 @@ def test_uri_parser_query_form_object_property_named_like_path_param():
     ]
     parser = OpenAPIURIParser(parameters, {})
     assert parser.resolve_query({"id": ["x"]}) == {"obj": {"id": "x"}}
+
+
+DEEP_OBJECT_SCHEMA = {
+    "type": "object",
+    "properties": {"foo": {"type": "string"}},
+}
+
+
+def test_uri_parser_deep_object_not_attributed_to_prefix_param():
+    # regression test for https://github.com/spec-first/connexion/issues/2158:
+    # `abc[foo]` must not be attributed to a deepObject parameter `a` just
+    # because `a` is a prefix of `abc`
+    params = [
+        {"name": "abc", "in": "query", "schema": DEEP_OBJECT_SCHEMA},
+        {
+            "name": "a",
+            "in": "query",
+            "style": "deepObject",
+            "explode": True,
+            "schema": DEEP_OBJECT_SCHEMA,
+        },
+    ]
+    for ordered in (params, params[::-1]):
+        parser = OpenAPIURIParser(ordered, {})
+        res = parser.resolve_query({"abc[foo]": ["bar"]})
+        assert "a" not in res
+        assert res.get("abc[foo]") == ["bar"]
+
+
+def test_uri_parser_deep_object_longest_prefix_wins():
+    # when both `a` and `abc` are deepObject parameters, `abc[foo]` belongs to
+    # `abc` regardless of declaration order
+    params = [
+        {
+            "name": "a",
+            "in": "query",
+            "style": "deepObject",
+            "explode": True,
+            "schema": DEEP_OBJECT_SCHEMA,
+        },
+        {
+            "name": "abc",
+            "in": "query",
+            "style": "deepObject",
+            "explode": True,
+            "schema": DEEP_OBJECT_SCHEMA,
+        },
+    ]
+    for ordered in (params, params[::-1]):
+        parser = OpenAPIURIParser(ordered, {})
+        assert parser.resolve_query({"abc[foo]": ["bar"]}) == {"abc": {"foo": "bar"}}
+        assert parser.resolve_query({"a[foo]": ["bar"]}) == {"a": {"foo": "bar"}}
