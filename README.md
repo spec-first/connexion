@@ -231,12 +231,14 @@ We welcome your ideas, issues, and pull requests. Just follow the
 usual/standard GitHub practices.
 
 For easy development, install connexion using [uv](https://docs.astral.sh/uv/) with all extras, and
-install the pre-commit hooks to automatically run black formatting and static analysis checks.
+install the pre-commit hooks to automatically run ruff formatting and static analysis checks.
 
 ```shell
     uv sync --all-extras
     uv run pre-commit install
 ```
+
+The pre-commit hooks also update `uv.lock` when you change the dependencies in `pyproject.toml`.
 
 You can find out more about how Connexion works and where to apply your changes by having a look
 at our [architecture][Architecture].
