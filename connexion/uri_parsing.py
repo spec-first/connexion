@@ -176,8 +176,13 @@ class OpenAPIURIParser(AbstractURIParser):
             return k, v, False
         else:
             for key in self.param_schemas.keys():
-                if k.startswith(key) and "[" in k:
-                    root_key = key.replace(k, "")
+                # A bracketed key belongs to a parameter only when it starts
+                # with `<name>[`. The longest matching parameter name wins, so
+                # that `abc[foo]` is attributed to `abc` and not to `a`.
+                if k.startswith(key + "[") and (
+                    root_key is None or len(key) > len(root_key)
+                ):
+                    root_key = key
 
         if not root_key:
             root_key = k.split("[", 1)[0]
