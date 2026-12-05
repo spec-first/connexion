@@ -31,6 +31,9 @@ as ``x-{type}InfoFunc``, or in the environment variables as ``{TYPE}INFO_FUNC``.
 should be referenced as a string using the same syntax that is used to connect an ``operationId``
 to a Python function when :ref:`routing <Routing:Explicit routing>`. Note that even if you used a resolver for the operation id, it is not applied to the validation function, and you need to specify the complete path to the security module
 
+Since the specification decides which Python functions are called, it must come from a trusted
+source. See :ref:`security:Trusting your specification`.
+
 While the validation functions should accept different arguments based on the authentication type
 (as documented below), they should all return a dict which complies with `RFC 7662 <rfc7662_>`_:
 
@@ -233,3 +236,32 @@ by subclassing the ``connexion.security.AbstractSecurityHandler`` class and pass
 
     If you implement a custom security handler, and think it would be valuable for other users, we
     would appreciate it as a contribution.
+
+Trusting your specification
+---------------------------
+
+Connexion treats your OpenAPI specification as part of your application's code, not as untrusted
+input. Several fields in the specification name Python callables, which Connexion imports and
+calls:
+
+* ``operationId`` and ``x-openapi-router-controller`` (see :doc:`routing`)
+* ``x-basicInfoFunc``, ``x-bearerInfoFunc``, ``x-apikeyInfoFunc``, ``x-tokenInfoFunc`` and
+  ``x-scopeValidateFunc`` (see :ref:`security:General authentication flow`)
+
+Specification files are also rendered as Jinja2 templates when they are loaded, without a sandbox.
+
+Anyone who can change your specification can therefore run arbitrary code in your application.
+Only load specifications from sources you trust, as you would for any other code.
+
+.. warning::
+
+    This also applies to everything your specification references:
+
+    * A specification passed to ``add_api()`` as a URL is downloaded each time the application
+      starts.
+    * Remote ``$ref`` targets (``http://`` or ``https://``) are fetched each time the application
+      starts. If such a reference points at a security scheme, path item or operation, the remote
+      host decides which Python functions your application loads. Prefer vendoring referenced
+      files into your repository, or pin them to an immutable URL served over HTTPS.
+
+Connexion never loads a specification or reference based on request data.
