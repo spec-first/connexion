@@ -160,6 +160,11 @@ via the :code:`operationId`. You can change this behavior using different :code:
 :doc:`routing`. When the endpoint is called, connexion will take care of routing, security,
 request body and parameter parsing, and response serialization. All based on the specification.
 
+.. warning::
+
+    Your specification decides which Python functions are called, so treat it as code and only
+    load it from a trusted source. See :ref:`security:Trusting your specification`.
+
 You can add as many APIs as you want to a single application. The :code:`add_api()` method
 provides a lot of configuration options. When an option is provided both to the App and the API,
 the API value will take precedence.
