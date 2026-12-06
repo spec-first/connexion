@@ -93,7 +93,8 @@ class OpenAPIOperation(AbstractOperation):
         response_content_types = []
         for _, defn in self._responses.items():
             response_content_types += defn.get("content", {}).keys()
-        self._produces = response_content_types
+        # Several responses often share a content type, deduplicate while keeping order
+        self._produces = list(dict.fromkeys(response_content_types))
         self._consumes = None
 
         logger.debug("consumes: %s" % self.consumes)
