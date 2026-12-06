@@ -157,3 +157,25 @@ def test_mock_resolver_notimplemented():
         "No example response or response schema defined.",
         418,
     )
+
+
+def test_mock_resolver_same_content_type_for_multiple_responses():
+    resolver = MockResolver(mock_all=True)
+
+    responses = {
+        "200": {"content": {"application/xml": {"example": "<greeting>hi</greeting>"}}},
+        "404": {"content": {"application/xml": {"example": "<error/>"}}},
+    }
+
+    operation = OpenAPIOperation(
+        method="GET",
+        path="endpoint",
+        path_parameters=[],
+        operation={"responses": responses},
+        resolver=resolver,
+    )
+    assert operation.produces == ["application/xml"]
+
+    response, status_code = resolver.mock_operation(operation)
+    assert status_code == 200
+    assert response == "<greeting>hi</greeting>"
