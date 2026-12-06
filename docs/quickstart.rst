@@ -203,17 +203,20 @@ You can run your application using an ASGI server such as `uvicorn`. If you defi
     # assuming your application is defined as ``app`` in ``run.py``
     $ uvicorn run:app
 
-Or with gunicorn (which is recommended in production).
+Or with gunicorn (which is recommended in production), using the uvicorn worker class from the
+`uvicorn-worker`_ package.
 
 .. code-block:: bash
 
+    $ pip install gunicorn uvicorn-worker
     # assuming your application is defined as ``app`` in ``run.py``
-    $ gunicorn -k uvicorn.workers.UvicornWorker run:app
+    $ gunicorn -k uvicorn_worker.UvicornWorker run:app
 
 See the `uvicorn documentation`_ for more details or check this
 `overview of available ASGI servers`_ for other options.
 
 .. _overview of available ASGI servers: https://asgi.readthedocs.io/en/latest/implementations.html#servers
+.. _uvicorn-worker: https://github.com/Kludex/uvicorn-worker
 
 
 If you installed connexion using :code:`connexion[uvicorn]`, you can run it using the

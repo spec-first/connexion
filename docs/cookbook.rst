@@ -135,7 +135,7 @@ pass this path prefix as the `root_path` to your ASGI server:
 
 .. code-block:: bash
 
-    $ gunicorn -k uvicorn.workers.UvicornWorker run:app --root-path <root_path>
+    $ gunicorn -k uvicorn_worker.UvicornWorker run:app --root-path <root_path>
 
 
 Dynamic path prefix
