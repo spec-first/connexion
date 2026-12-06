@@ -232,6 +232,23 @@ import string. In most cases, this can be achieved as follows:
 
     app.run(f"{Path(__file__).stem}:app")
 
+The :code:`run` method forwards keyword arguments to uvicorn. To serve HTTPS
+with its built-in runner, use uvicorn's SSL options instead of the
+:code:`ssl_context` argument accepted by Connexion 2:
+
+.. code-block:: python
+
+    app.run(
+        host="0.0.0.0",
+        port=443,
+        ssl_certfile="cert.pem",
+        ssl_keyfile="key.pem",
+    )
+
+If client-certificate verification is required, also pass
+:code:`ssl_ca_certs="ca.pem"`. See the `uvicorn documentation`_ for all
+available SSL settings and production deployment options.
+
 .. dropdown:: View a detailed reference of the options accepted by the :code:`run()` method
     :icon: eye
 
