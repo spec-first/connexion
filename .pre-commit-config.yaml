@@ -6,7 +6,7 @@ ci:
   skip: [uv-lock]
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.10
+    rev: v0.17.6
     hooks:
       - id: ruff-check
       - id: ruff-format
@@ -14,7 +14,7 @@ repos:
   # Ruff has no equivalent of flake8-rst-docstrings, so flake8 is kept for the
   # RST checks only. Configured in tox.ini.
   - repo: https://github.com/pycqa/flake8
-    rev: 7.1.1
+    rev: 7.5.0
     hooks:
       - id: flake8
         files: "^connexion/"
@@ -35,6 +35,6 @@ repos:
 
   - repo: https://github.com/astral-sh/uv-pre-commit
     # Keep in line with `required-version` in pyproject.toml
-    rev: 0.13.5
+    rev: 0.13.13
     hooks:
       - id: uv-lock
