@@ -72,7 +72,7 @@ class BaseResponseDecorator:
                         if "text/plain" in produced_content_type:
                             content_type = produced_content_type
                 elif isinstance(data, bytes) or isinstance(
-                    data, (types.GeneratorType, collections.abc.Iterator)
+                    data, (types.AsyncGeneratorType, collections.abc.Iterator)
                 ):
                     for produced_content_type in produces:
                         if "application/octet-stream" in produced_content_type:

@@ -165,11 +165,9 @@ Streaming
 Connexion supports streaming responses for long-lived connections such as server-sent events or
 chunked downloads.
 
-* With ``FlaskApp`` you can return a ``flask.Response`` object or a plain generator and Connexion
-  will relay the stream as it is produced.
-* With ``AsyncApp`` Connexion runs on Starlette/ASGI, which requires an asynchronous iterator for
-  the response body. Wrap the stream in ``starlette.responses.StreamingResponse`` and yield chunks
-  from an ``async`` generator so the event loop is never blocked.
+* With ``FlaskApp`` a handler can return a plain generator or a ``flask.Response``.
+* With ``AsyncApp`` a handler can return a synchronous generator, an asynchronous generator, or a
+  ``starlette.responses.StreamingResponse``. Use an asynchronous generator for asynchronous I/O.
 
 For a complete runnable example, see ``examples/streaming`` in the repository. The example includes
 an ``AsyncApp`` handler and matching OpenAPI spec that stream server-sent events clients can consume
