@@ -72,11 +72,14 @@ class AbstractRoutingAPI(AbstractSpecAPI, t.Generic[OP]):
         *args,
         pythonic_params=False,
         resolver_error_handler: t.Optional[t.Callable] = None,
+        strict_slashes: t.Optional[bool] = True,
         **kwargs,
     ) -> None:
         super().__init__(*args, **kwargs)
         self.pythonic_params = pythonic_params
         self.resolver_error_handler = resolver_error_handler
+        # None means the caller did not set the option, so keep the default.
+        self.strict_slashes = True if strict_slashes is None else strict_slashes
 
         self.add_paths()
 

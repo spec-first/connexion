@@ -56,6 +56,7 @@ class _Options:
     resolver_error: t.Optional[int] = None
     resolver_error_handler: t.Optional[t.Callable] = field(init=False)
     strict_validation: t.Optional[bool] = False
+    strict_slashes: t.Optional[bool] = True
     swagger_ui_options: t.Optional[SwaggerUIOptions] = None
     uri_parser_class: t.Optional[AbstractURIParser] = None
     validate_responses: t.Optional[bool] = False
@@ -63,6 +64,8 @@ class _Options:
     security_map: t.Optional[dict] = None
 
     def __post_init__(self):
+        if self.strict_slashes is None:
+            self.strict_slashes = True
         self.resolver = (
             Resolver(self.resolver) if callable(self.resolver) else self.resolver
         )
@@ -207,6 +210,7 @@ class ConnexionMiddleware:
         resolver: t.Optional[t.Union[Resolver, t.Callable]] = None,
         resolver_error: t.Optional[int] = None,
         strict_validation: t.Optional[bool] = None,
+        strict_slashes: t.Optional[bool] = None,
         swagger_ui_options: t.Optional[SwaggerUIOptions] = None,
         uri_parser_class: t.Optional[AbstractURIParser] = None,
         validate_responses: t.Optional[bool] = None,
@@ -235,6 +239,9 @@ class ConnexionMiddleware:
             start.
         :param strict_validation: When True, extra form or query parameters not defined in the
             specification result in a validation error. Defaults to False.
+        :param strict_slashes: When True, a trailing slash is significant and the other form
+            redirects to the path in the specification. When False, both forms are accepted.
+            Defaults to True.
         :param swagger_ui_options: Instance of :class:`options.SwaggerUIOptions` with
             configuration options for the swagger ui.
         :param uri_parser_class: Class to use for uri parsing. See :mod:`uri_parsing`.
@@ -272,6 +279,7 @@ class ConnexionMiddleware:
             resolver=resolver,
             resolver_error=resolver_error,
             strict_validation=strict_validation,
+            strict_slashes=strict_slashes,
             swagger_ui_options=swagger_ui_options,
             uri_parser_class=uri_parser_class,
             validate_responses=validate_responses,
@@ -360,6 +368,7 @@ class ConnexionMiddleware:
         resolver: t.Optional[t.Union[Resolver, t.Callable]] = None,
         resolver_error: t.Optional[int] = None,
         strict_validation: t.Optional[bool] = None,
+        strict_slashes: t.Optional[bool] = None,
         swagger_ui_options: t.Optional[SwaggerUIOptions] = None,
         uri_parser_class: t.Optional[AbstractURIParser] = None,
         validate_responses: t.Optional[bool] = None,
@@ -390,6 +399,9 @@ class ConnexionMiddleware:
             start.
         :param strict_validation: When True, extra form or query parameters not defined in the
             specification result in a validation error. Defaults to False.
+        :param strict_slashes: When True, a trailing slash is significant and the other form
+            redirects to the path in the specification. When False, both forms are accepted.
+            Defaults to True.
         :param swagger_ui_options: A dict with configuration options for the swagger ui. See
             :class:`options.SwaggerUIOptions`.
         :param uri_parser_class: Class to use for uri parsing. See :mod:`uri_parsing`.
@@ -429,6 +441,7 @@ class ConnexionMiddleware:
             resolver=resolver,
             resolver_error=resolver_error,
             strict_validation=strict_validation,
+            strict_slashes=strict_slashes,
             uri_parser_class=uri_parser_class,
             validate_responses=validate_responses,
             validator_map=validator_map,

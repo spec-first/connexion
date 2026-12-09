@@ -115,7 +115,14 @@ class FlaskApi(AbstractRoutingAPI):
         operation: t.Callable,
         name: t.Optional[str] = None,
     ) -> None:
-        self.blueprint.add_url_rule(path, name, operation, methods=[method])
+        rule_options = {}
+        if not self.strict_slashes:
+            # The ASGI router accepts both forms. Flask matches the path again,
+            # so the rule has to accept both forms as well, without redirecting.
+            rule_options["strict_slashes"] = False
+        self.blueprint.add_url_rule(
+            path, name, operation, methods=[method], **rule_options
+        )
 
     def add_url_rule(
         self,
@@ -184,6 +191,7 @@ class FlaskApp(AbstractApp):
         resolver: t.Optional[t.Union[Resolver, t.Callable]] = None,
         resolver_error: t.Optional[int] = None,
         strict_validation: t.Optional[bool] = None,
+        strict_slashes: t.Optional[bool] = None,
         swagger_ui_options: t.Optional[SwaggerUIOptions] = None,
         uri_parser_class: t.Optional[AbstractURIParser] = None,
         validate_responses: t.Optional[bool] = None,
@@ -215,6 +223,9 @@ class FlaskApp(AbstractApp):
             start.
         :param strict_validation: When True, extra form or query parameters not defined in the
             specification result in a validation error. Defaults to False.
+        :param strict_slashes: When True, a trailing slash is significant and the other form
+            redirects to the path in the specification. When False, both forms are accepted.
+            Defaults to True.
         :param swagger_ui_options: Instance of :class:`options.SwaggerUIOptions` with
             configuration options for the swagger ui.
         :param uri_parser_class: Class to use for uri parsing. See :mod:`uri_parsing`.
@@ -239,6 +250,7 @@ class FlaskApp(AbstractApp):
             resolver=resolver,
             resolver_error=resolver_error,
             strict_validation=strict_validation,
+            strict_slashes=strict_slashes,
             swagger_ui_options=swagger_ui_options,
             uri_parser_class=uri_parser_class,
             validate_responses=validate_responses,
