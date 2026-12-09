@@ -18,6 +18,20 @@ from connexion.spec import Specification
 _scope: ContextVar[dict] = ContextVar("SCOPE")
 
 
+def _alternate_slash_path(path: str) -> t.Optional[str]:
+    """Return the other trailing-slash form of ``path``.
+
+    ``/`` has no other form. A path that is only slashes is left alone so we
+    do not register an empty route.
+    """
+    if not path or path == "/":
+        return None
+    if path.endswith("/"):
+        stripped = path.rstrip("/")
+        return stripped or None
+    return f"{path}/"
+
+
 class RoutingOperation:
     def __init__(self, operation_id: t.Optional[str], next_app: ASGIApp) -> None:
         self.operation_id = operation_id
@@ -63,7 +77,17 @@ class RoutingAPI(AbstractRoutingAPI):
     ) -> None:
         """API implementation on top of Starlette Router for Connexion middleware."""
         self.next_app = next_app
-        self.router = Router(default=RoutingOperation(None, next_app))
+        # The router is built before ``add_paths`` runs inside ``super().__init__``.
+        # Starlette redirects the other slash form when ``redirect_slashes`` is set.
+        strict_slashes = kwargs.get("strict_slashes", True)
+        if strict_slashes is None:
+            strict_slashes = True
+        self.router = Router(
+            default=RoutingOperation(None, next_app),
+            redirect_slashes=strict_slashes,
+        )
+        # Routes registered from the specification, before slash aliases are added.
+        self._spec_routes: t.List[t.Tuple[str, str, RoutingOperation]] = []
 
         super().__init__(
             specification,
@@ -74,6 +98,8 @@ class RoutingAPI(AbstractRoutingAPI):
             debug=debug,
             **kwargs,
         )
+        if not self.strict_slashes:
+            self._add_slash_aliases()
 
     def make_operation(self, operation: AbstractOperation) -> RoutingOperation:
         return RoutingOperation.from_operation(operation, next_app=self.next_app)
@@ -94,6 +120,22 @@ class RoutingAPI(AbstractRoutingAPI):
         name: t.Optional[str] = None,
     ) -> None:
         self.router.add_route(path, operation, methods=[method])
+        self._spec_routes.append((method, path, operation))
+
+    def _add_slash_aliases(self) -> None:
+        """Register the other slash form when the specification does not define it.
+
+        Paths that are already in the specification keep their own operation.
+        ``redirect_slashes`` is off in this mode, so the alias is what makes
+        ``/path`` and ``/path/`` both succeed instead of one of them 404ing.
+        """
+        existing = {(method, path) for method, path, _operation in self._spec_routes}
+        for method, path, operation in self._spec_routes:
+            alternate = _alternate_slash_path(path)
+            if alternate is None or (method, alternate) in existing:
+                continue
+            self.router.add_route(alternate, operation, methods=[method])
+            existing.add((method, alternate))
 
 
 class RoutingMiddleware(SpecMiddleware):
