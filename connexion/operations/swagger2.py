@@ -22,6 +22,23 @@ COLLECTION_FORMAT_MAPPING = {
     "pipes": {"style": "pipeDelimited", "explode": False},
 }
 
+# Validation keywords a Swagger 2.0 form parameter can define. They mean the same
+# thing in the OpenAPI 3 property schema the parameter is translated into.
+VALIDATION_KEYWORDS = (
+    "enum",
+    "exclusiveMaximum",
+    "exclusiveMinimum",
+    "maxItems",
+    "maxLength",
+    "maximum",
+    "minItems",
+    "minLength",
+    "minimum",
+    "multipleOf",
+    "pattern",
+    "uniqueItems",
+)
+
 
 class Swagger2Operation(AbstractOperation):
     """
@@ -268,6 +285,10 @@ class Swagger2Operation(AbstractOperation):
                 format_ = param.get("format")
                 if format_ is not None:
                     prop["format"] = format_
+
+                for keyword in VALIDATION_KEYWORDS:
+                    if keyword in param:
+                        prop[keyword] = param[keyword]
 
             default = param.get("default")
             if default is not None:
