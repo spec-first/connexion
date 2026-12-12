@@ -275,6 +275,8 @@ Smaller breaking changes
 * Drop Python 3.6 (and add Python 3.10) support
 * ``connexion.request`` is now a Starlette ``Request`` instead of a Flask ``Request``
 * Route priority changed. The most specific route should now be defined first in the specification.
+* Setting ``url_map.strict_slashes = False`` on the underlying Flask app no longer changes routing.
+  Pass ``strict_slashes=False`` to the App or ``add_api()`` instead. See :doc:`routing`.
 * We no longer guess a content type for response serialization if multiple are defined in the spec.
   We do take into account returned headers.
 * Don't return 400 when read-only property is received

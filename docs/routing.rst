@@ -337,6 +337,28 @@ paths that are not yet implemented:
     app.add_api('openapi.yaml', resolver_error=501)
 
 
+Trailing slashes
+----------------
+
+By default, ``/path`` and ``/path/`` are different. A request for the form that is not in the
+specification is redirected (``307``) to the form that is.
+
+Set ``strict_slashes=False`` to accept both forms with the same operation and no redirect. This
+restores the Connexion 2 behavior of ``url_map.strict_slashes = False``. The option can be set
+on the application or on a single API.
+
+.. code-block:: python
+    :caption: **app.py**
+
+    app = connexion.FlaskApp(__name__, strict_slashes=False)
+    app.add_api("openapi.yaml")
+
+    # or for one API only
+    app = connexion.AsyncApp(__name__)
+    app.add_api("openapi.yaml", strict_slashes=False)
+
+``/`` is unchanged. If the specification defines both slash forms, each keeps its own operation.
+
 Path parameters
 ---------------
 

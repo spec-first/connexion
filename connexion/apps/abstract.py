@@ -47,6 +47,7 @@ class AbstractApp:
         resolver: t.Optional[t.Union[Resolver, t.Callable]] = None,
         resolver_error: t.Optional[int] = None,
         strict_validation: t.Optional[bool] = None,
+        strict_slashes: t.Optional[bool] = None,
         swagger_ui_options: t.Optional[SwaggerUIOptions] = None,
         uri_parser_class: t.Optional[AbstractURIParser] = None,
         validate_responses: t.Optional[bool] = None,
@@ -76,6 +77,9 @@ class AbstractApp:
             start.
         :param strict_validation: When True, extra form or query parameters not defined in the
             specification result in a validation error. Defaults to False.
+        :param strict_slashes: When True, a trailing slash is significant and the other form
+            redirects to the path in the specification. When False, both forms are accepted.
+            Defaults to True.
         :param swagger_ui_options: Instance of :class:`options.SwaggerUIOptions` with
             configuration options for the swagger ui.
         :param uri_parser_class: Class to use for uri parsing. See :mod:`uri_parsing`.
@@ -100,6 +104,7 @@ class AbstractApp:
             resolver=resolver,
             resolver_error=resolver_error,
             strict_validation=strict_validation,
+            strict_slashes=strict_slashes,
             uri_parser_class=uri_parser_class,
             validate_responses=validate_responses,
             validator_map=validator_map,
@@ -133,6 +138,7 @@ class AbstractApp:
         resolver: t.Optional[t.Union[Resolver, t.Callable]] = None,
         resolver_error: t.Optional[int] = None,
         strict_validation: t.Optional[bool] = None,
+        strict_slashes: t.Optional[bool] = None,
         swagger_ui_options: t.Optional[SwaggerUIOptions] = None,
         uri_parser_class: t.Optional[AbstractURIParser] = None,
         validate_responses: t.Optional[bool] = None,
@@ -163,6 +169,9 @@ class AbstractApp:
             start.
         :param strict_validation: When True, extra form or query parameters not defined in the
             specification result in a validation error. Defaults to False.
+        :param strict_slashes: When True, a trailing slash is significant and the other form
+            redirects to the path in the specification. When False, both forms are accepted.
+            Defaults to True.
         :param swagger_ui_options: A :class:`options.SwaggerUIOptions` instance with configuration
             options for the swagger ui.
         :param uri_parser_class: Class to use for uri parsing. See :mod:`uri_parsing`.
@@ -189,6 +198,7 @@ class AbstractApp:
             resolver=resolver,
             resolver_error=resolver_error,
             strict_validation=strict_validation,
+            strict_slashes=strict_slashes,
             swagger_ui_options=swagger_ui_options,
             uri_parser_class=uri_parser_class,
             validate_responses=validate_responses,
