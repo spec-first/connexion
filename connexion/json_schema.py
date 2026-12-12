@@ -65,7 +65,7 @@ class URLHandler:
                 import requests
             except ModuleNotFoundError as exc:
                 raise ImportError(
-                    "Install connexion[requests] to fetch remote specifications and "
+                    "Install requests to fetch remote specifications and "
                     "references or provide spec_fetch."
                 ) from exc
 

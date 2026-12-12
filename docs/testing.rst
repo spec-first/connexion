@@ -4,7 +4,8 @@ Testing
 test_client
 -----------
 
-Install ``connexion[httpx]`` to use ``app.test_client()`` in your tests.
+Connexion exposes a ``test_client`` which you can use to make requests against your
+Connexion application during tests.
 
 .. code-block:: python
 

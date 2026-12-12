@@ -280,9 +280,7 @@ class AbstractApp:
         try:
             from starlette.testclient import TestClient
         except RuntimeError as exc:
-            raise ImportError(
-                "Install connexion[httpx] to use the test client."
-            ) from exc
+            raise ImportError("Install httpx to use the test client.") from exc
 
         return TestClient(self, **kwargs)
 

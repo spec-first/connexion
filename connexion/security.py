@@ -398,7 +398,7 @@ class OAuthSecurityHandler(AbstractSecurityHandler):
                     import httpx
                 except ModuleNotFoundError as exc:
                     raise ImportError(
-                        "Install connexion[httpx] for remote OAuth token checks or "
+                        "Install httpx for remote OAuth token checks or "
                         "provide a client to OAuthSecurityHandler."
                     ) from exc
 

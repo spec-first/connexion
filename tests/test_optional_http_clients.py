@@ -43,20 +43,20 @@ async def test_injected_http_clients(monkeypatch):
     assert await check("token") == {"sub": "alice"}
 
 
-async def test_missing_http_client_extras(monkeypatch):
+async def test_missing_default_http_clients(monkeypatch):
     for module in ("requests", "httpx", "httpx2"):
         monkeypatch.setitem(sys.modules, module, None)
     monkeypatch.delitem(sys.modules, "starlette.testclient", raising=False)
 
     app = AsyncApp(__name__)
-    with pytest.raises(ImportError, match=r"connexion\[requests\]"):
+    with pytest.raises(ImportError, match="Install requests"):
         app.add_api("https://example.org/openapi.yaml")
-    with pytest.raises(ImportError, match=r"connexion\[requests\]"):
+    with pytest.raises(ImportError, match="Install requests"):
         resolve_refs({"$ref": "https://example.org/schema.yaml"})
-    with pytest.raises(ImportError, match=r"connexion\[httpx\]"):
+    with pytest.raises(ImportError, match="Install httpx"):
         app.test_client()
     check = OAuthSecurityHandler().get_token_info_remote(
         "https://example.org/tokeninfo"
     )
-    with pytest.raises(ImportError, match=r"connexion\[httpx\]"):
+    with pytest.raises(ImportError, match="Install httpx"):
         await check("token")
