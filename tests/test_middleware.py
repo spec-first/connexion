@@ -109,3 +109,49 @@ def test_add_wsgi_middleware(spec):
     app_client.post("/v1.0/greeting/robbe")
 
     mock.assert_called_once()
+
+
+def test_server_error_middleware():
+    """Test that ServerErrorMiddleware returns an RFC 7807 problem response for unhandled exceptions."""
+    from connexion.middleware.server_error import ServerErrorMiddleware
+    from starlette.testclient import TestClient
+
+    async def broken_app(scope, receive, send):
+        raise RuntimeError("Unexpected failure")
+
+    middleware = ServerErrorMiddleware(broken_app)
+
+    client_handling = TestClient(middleware, raise_server_exceptions=False)
+    response = client_handling.get("/")
+    assert response.status_code == 500
+    assert response.headers["content-type"] == "application/problem+json"
+    data = response.json()
+    assert data["title"] == "Internal Server Error"
+    assert data["status"] == 500
+
+    client_raising = TestClient(middleware, raise_server_exceptions=True)
+    with pytest.raises(RuntimeError, match="Unexpected failure"):
+        client_raising.get("/")
+
+
+def test_server_error_middleware_in_app(app_class):
+    """Test that an exception raised outside the ExceptionMiddleware is handled by the
+    ServerErrorMiddleware in the default middleware stack."""
+
+    class RaisingMiddleware:
+        def __init__(self, app):
+            self.app = app
+
+        async def __call__(self, scope, receive, send):
+            if scope["type"] == "http":
+                raise RuntimeError("Unexpected failure")
+            await self.app(scope, receive, send)
+
+    app = app_class(__name__)
+    app.add_middleware(RaisingMiddleware, position=MiddlewarePosition.BEFORE_EXCEPTION)
+
+    app_client = app.test_client(raise_server_exceptions=False)
+    response = app_client.get("/")
+    assert response.status_code == 500
+    assert response.headers["content-type"] == "application/problem+json"
+    assert response.json()["title"] == "Internal Server Error"
