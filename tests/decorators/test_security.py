@@ -66,16 +66,21 @@ def test_verify_oauth_missing_auth_header():
     assert wrapped_func(request) is NO_VALUE
 
 
-async def test_verify_oauth_scopes_remote(monkeypatch):
+async def test_verify_oauth_scopes_remote():
     tokeninfo = dict(uid="foo", scope="scope1 scope2")
 
-    async def get_tokeninfo_response(*args, **kwargs):
+    async def get_tokeninfo_response(url, *, headers, timeout):
+        assert url == "https://example.org/tokeninfo"
+        assert headers == {"Authorization": "Bearer 123"}
+        assert timeout == 5
         tokeninfo_response = requests.Response()
         tokeninfo_response.status_code = requests.codes.ok
         tokeninfo_response._content = json.dumps(tokeninfo).encode()
         return tokeninfo_response
 
-    security_handler = OAuthSecurityHandler()
+    client = MagicMock()
+    client.get = get_tokeninfo_response
+    security_handler = OAuthSecurityHandler(client=client)
     token_info_func = security_handler.get_tokeninfo_func(
         {"x-tokenInfoUrl": "https://example.org/tokeninfo"}
     )
@@ -86,10 +91,6 @@ async def test_verify_oauth_scopes_remote(monkeypatch):
     request = ConnexionRequest(
         scope={"type": "http", "headers": [[b"authorization", b"Bearer 123"]]}
     )
-
-    client = MagicMock()
-    client.get = get_tokeninfo_response
-    monkeypatch.setattr(OAuthSecurityHandler, "client", client)
 
     with pytest.raises(OAuthScopeProblem) as exc_info:
         await wrapped_func(request)

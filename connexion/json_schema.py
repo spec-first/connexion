@@ -2,8 +2,6 @@
 Module containing all code related to json schema validation.
 """
 
-import contextlib
-import io
 import json
 import os
 import typing as t
@@ -11,15 +9,17 @@ import urllib.parse
 import urllib.request
 from collections.abc import Mapping
 from copy import deepcopy
+from functools import partial
 
-import requests
 import yaml
 from jsonschema import Draft4Validator
 from jsonschema.exceptions import ValidationError
 from jsonschema.validators import extend
 from referencing import Registry, Resource
+from referencing.exceptions import Unresolvable, Unretrievable
 from referencing.jsonschema import DRAFT4
 
+from .types import SpecFetch
 from .utils import deep_get
 
 
@@ -56,13 +56,25 @@ class FileHandler:
 class URLHandler:
     """Handler to resolve url refs."""
 
-    def __call__(self, uri):
-        response = requests.get(uri)
-        response.raise_for_status()
+    def __init__(self, fetch: t.Optional[SpecFetch] = None):
+        self.fetch = fetch
 
-        data = io.StringIO(response.text)
-        with contextlib.closing(data) as fh:
-            return yaml.load(fh, ExtendedSafeLoader)
+    def __call__(self, uri):
+        if self.fetch is None:
+            try:
+                import requests
+            except ModuleNotFoundError as exc:
+                raise ImportError(
+                    "Install requests to fetch remote specifications and "
+                    "references or provide spec_fetch."
+                ) from exc
+
+            response = requests.get(uri)
+            response.raise_for_status()
+            text = response.text
+        else:
+            text = self.fetch(uri)
+        return yaml.load(text, ExtendedSafeLoader)
 
 
 def resource_from_spec(spec: t.Dict[str, t.Any]) -> Resource:
@@ -70,14 +82,14 @@ def resource_from_spec(spec: t.Dict[str, t.Any]) -> Resource:
     return Resource.from_contents(spec, default_specification=DRAFT4)
 
 
-def retrieve(uri: str) -> Resource:
+def retrieve(uri: str, *, spec_fetch=None) -> Resource:
     """Retrieve a resource from a URI.
 
     This function is passed to the `referencing.Registry`,
     which calls it whenever a URI not present in the registry is accessed."""
     parsed = urllib.parse.urlsplit(uri)
     if parsed.scheme in ("http", "https"):
-        content = URLHandler()(uri)
+        content = URLHandler(spec_fetch)(uri)
     elif parsed.scheme in ("file", ""):
         content = FileHandler()(uri)
     else:  # pragma: no cover
@@ -88,7 +100,7 @@ def retrieve(uri: str) -> Resource:
     return resource_from_spec(content)
 
 
-def resolve_refs(spec, store=None, base_uri=""):
+def resolve_refs(spec, store=None, base_uri="", *, spec_fetch=None):
     """
     Resolve JSON references like {"$ref": <some URI>} in a spec.
     Optionally takes a store, which is a mapping from reference URLs to a
@@ -96,7 +108,9 @@ def resolve_refs(spec, store=None, base_uri=""):
     """
     spec = deepcopy(spec)
     store = store or {}
-    registry = Registry(retrieve=retrieve).with_resources(
+    registry = Registry(
+        retrieve=partial(retrieve, spec_fetch=spec_fetch)
+    ).with_resources(
         (
             (base_uri, resource_from_spec(spec)),
             *((key, resource_from_spec(value)) for key, value in store.items()),
@@ -126,8 +140,15 @@ def resolve_refs(spec, store=None, base_uri=""):
                 node[i] = _do_resolve(node[i], resolver)
         return node
 
-    res = _do_resolve(spec, registry.resolver(base_uri))
-    return res
+    try:
+        return _do_resolve(spec, registry.resolver(base_uri))
+    except Unresolvable as exc:
+        cause = exc.__cause__
+        if isinstance(cause, Unretrievable) and isinstance(
+            cause.__cause__, ImportError
+        ):
+            raise cause.__cause__ from None
+        raise
 
 
 def format_error_with_path(exception: ValidationError) -> str:

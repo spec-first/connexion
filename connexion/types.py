@@ -30,3 +30,7 @@ StartResponse = t.Union[_StartResponseCallable, _StartResponseCallableWithExcInf
 ResponseStream = t.Iterable[bytes]
 
 WSGIApp = t.Callable[[Environ, StartResponse], ResponseStream]
+
+
+class SpecFetch(t.Protocol):
+    def __call__(self, url: str, /) -> str: ...

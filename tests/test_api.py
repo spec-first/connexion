@@ -4,7 +4,7 @@ import tempfile
 from unittest.mock import MagicMock
 
 import pytest
-from connexion import FlaskApi
+from connexion import AsyncApp, FlaskApi
 from connexion.exceptions import InvalidSpecification, ResolverError
 from connexion.jsonifier import Jsonifier
 from connexion.spec import Specification, canonical_base_path
@@ -50,6 +50,26 @@ def test_api_base_path_slash():
     )
     assert api.blueprint.name == "/"
     assert api.blueprint.url_prefix == ""
+
+
+def test_remote_api_with_custom_fetch():
+    documents = {
+        "https://example.org/openapi.yaml": """
+            openapi: 3.0.0
+            info: {title: Example, version: '1'}
+            paths: {}
+            components:
+              schemas:
+                Pet:
+                  $ref: https://example.org/pet.yaml
+        """,
+        "https://example.org/pet.yaml": "type: object",
+    }
+    app = AsyncApp(__name__)
+    app.add_api("https://example.org/openapi.yaml", spec_fetch=documents.__getitem__)
+
+    response = app.test_client().get("/openapi.json")
+    assert response.json()["components"]["schemas"]["Pet"] == {"type": "object"}
 
 
 def test_remote_api():

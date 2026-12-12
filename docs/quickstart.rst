@@ -10,6 +10,9 @@ You can install connexion using pip:
 
     $ pip install connexion
 
+If you supply your own HTTP clients and do not use ``app.test_client()``, you can omit
+``requests`` and ``httpx`` with ``uv sync --no-install-package requests --no-install-package httpx``.
+
 Connexion provides 'extras' with optional dependencies to unlock additional features:
 
 - :code:`flask`: Enables the :code:`FlaskApp` to build applications compatible with the Flask
