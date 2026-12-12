@@ -2,8 +2,6 @@
 Module containing all code related to json schema validation.
 """
 
-import contextlib
-import io
 import json
 import os
 import typing as t
@@ -11,6 +9,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Mapping
 from copy import deepcopy
+from functools import partial
 
 import requests
 import yaml
@@ -56,13 +55,17 @@ class FileHandler:
 class URLHandler:
     """Handler to resolve url refs."""
 
-    def __call__(self, uri):
-        response = requests.get(uri)
-        response.raise_for_status()
+    def __init__(self, fetch: t.Optional[t.Callable[[str], str]] = None):
+        self.fetch = fetch
 
-        data = io.StringIO(response.text)
-        with contextlib.closing(data) as fh:
-            return yaml.load(fh, ExtendedSafeLoader)
+    def __call__(self, uri):
+        if self.fetch is None:
+            response = requests.get(uri)
+            response.raise_for_status()
+            text = response.text
+        else:
+            text = self.fetch(uri)
+        return yaml.load(text, ExtendedSafeLoader)
 
 
 def resource_from_spec(spec: t.Dict[str, t.Any]) -> Resource:
@@ -70,14 +73,14 @@ def resource_from_spec(spec: t.Dict[str, t.Any]) -> Resource:
     return Resource.from_contents(spec, default_specification=DRAFT4)
 
 
-def retrieve(uri: str) -> Resource:
+def retrieve(uri: str, *, spec_fetch=None) -> Resource:
     """Retrieve a resource from a URI.
 
     This function is passed to the `referencing.Registry`,
     which calls it whenever a URI not present in the registry is accessed."""
     parsed = urllib.parse.urlsplit(uri)
     if parsed.scheme in ("http", "https"):
-        content = URLHandler()(uri)
+        content = URLHandler(spec_fetch)(uri)
     elif parsed.scheme in ("file", ""):
         content = FileHandler()(uri)
     else:  # pragma: no cover
@@ -88,7 +91,7 @@ def retrieve(uri: str) -> Resource:
     return resource_from_spec(content)
 
 
-def resolve_refs(spec, store=None, base_uri=""):
+def resolve_refs(spec, store=None, base_uri="", *, spec_fetch=None):
     """
     Resolve JSON references like {"$ref": <some URI>} in a spec.
     Optionally takes a store, which is a mapping from reference URLs to a
@@ -96,7 +99,9 @@ def resolve_refs(spec, store=None, base_uri=""):
     """
     spec = deepcopy(spec)
     store = store or {}
-    registry = Registry(retrieve=retrieve).with_resources(
+    registry = Registry(
+        retrieve=partial(retrieve, spec_fetch=spec_fetch)
+    ).with_resources(
         (
             (base_uri, resource_from_spec(spec)),
             *((key, resource_from_spec(value)) for key, value in store.items()),

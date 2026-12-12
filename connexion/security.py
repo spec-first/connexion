@@ -287,10 +287,27 @@ class ApiKeySecurityHandler(AbstractSecurityHandler):
             return None
 
 
+class TokenInfoResponse(t.Protocol):
+    @property
+    def status_code(self) -> int: ...
+
+    def json(self) -> dict: ...
+
+
+class TokenInfoClient(t.Protocol):
+    async def get(
+        self, url: str, *, headers: t.Dict[str, str], timeout: float
+    ) -> TokenInfoResponse: ...
+
+
 class OAuthSecurityHandler(AbstractSecurityHandler):
     """
     Security Handler for the OAuth security scheme.
     """
+
+    def __init__(self, *, client: t.Optional[TokenInfoClient] = None):
+        if client is not None:
+            self.client = client
 
     def get_fn(self, security_scheme, required_scopes):
         token_info_func = self.get_tokeninfo_func(security_scheme)

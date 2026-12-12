@@ -138,6 +138,7 @@ class AbstractApp:
         validate_responses: t.Optional[bool] = None,
         validator_map: t.Optional[dict] = None,
         security_map: t.Optional[dict] = None,
+        spec_fetch: t.Optional[t.Callable[[str], str]] = None,
         **kwargs,
     ) -> t.Any:
         """
@@ -172,6 +173,8 @@ class AbstractApp:
             :obj:`validators.VALIDATOR_MAP`
         :param security_map: A dictionary of security handlers to use. Defaults to
             :obj:`security.SECURITY_HANDLERS`
+        :param spec_fetch: Function that takes a remote specification or reference URL and
+            returns the document as text. Defaults to using requests.
         :param kwargs: Additional keyword arguments to pass to the `add_api` method of the managed
             middlewares. This can be used to pass arguments to middlewares added beyond the default
             ones.
@@ -194,6 +197,7 @@ class AbstractApp:
             validate_responses=validate_responses,
             validator_map=validator_map,
             security_map=security_map,
+            spec_fetch=spec_fetch,
             **kwargs,
         )
 

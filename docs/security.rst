@@ -130,6 +130,23 @@ function instead. Connexion expects the authorization server to receive the OAut
 return the token information in the same format as a validation function. When both
 ``x-tokenInfoUrl`` and ``x-tokenInfoFunc`` are used, Connexion will prioritize the function.
 
+By default, Connexion uses ``httpx.AsyncClient`` to fetch token information. To reuse your
+own async client, pass it to ``OAuthSecurityHandler`` through the ``security_map``:
+
+.. code-block:: python
+
+    from functools import partial
+
+    from connexion.security import OAuthSecurityHandler
+
+    app.add_api(
+        "openapi.yaml",
+        security_map={"oauth2": partial(OAuthSecurityHandler, client=client)},
+    )
+
+The client must support ``await client.get(url, headers=headers, timeout=5)`` and return a
+response with a ``status_code`` and a ``json()`` method. You are responsible for closing it.
+
 The list of scopes returned in the token information will be validated against the scopes
 required by the API security definition to determine if the user is authorized.
 You can supply a custom scope validation func by defining ``x-scopeValidateFunc``

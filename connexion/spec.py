@@ -75,11 +75,12 @@ def canonical_base_path(base_path):
 class Specification(Mapping):
     operation_cls: t.Type[AbstractOperation]
 
-    def __init__(self, raw_spec, *, base_uri=""):
+    def __init__(self, raw_spec, *, base_uri="", spec_fetch=None):
         self._raw_spec = copy.deepcopy(raw_spec)
         self._set_defaults(raw_spec)
         self._validate_spec(raw_spec)
-        self._spec = resolve_refs(raw_spec, base_uri=base_uri)
+        self._spec = resolve_refs(raw_spec, base_uri=base_uri, spec_fetch=spec_fetch)
+        self._spec_fetch = spec_fetch
         self._base_uri = base_uri
 
     @classmethod
@@ -154,21 +155,21 @@ class Specification(Mapping):
             return yaml.safe_load(openapi_string)
 
     @classmethod
-    def from_file(cls, spec, *, arguments=None, base_uri=""):
+    def from_file(cls, spec, *, arguments=None, base_uri="", spec_fetch=None):
         """
         Takes in a path to a YAML file, and returns a Specification
         """
         specification_path = pathlib.Path(spec)
         spec = cls._load_spec_from_file(arguments, specification_path)
-        return cls.from_dict(spec, base_uri=base_uri)
+        return cls.from_dict(spec, base_uri=base_uri, spec_fetch=spec_fetch)
 
     @classmethod
-    def from_url(cls, spec, *, base_uri=""):
+    def from_url(cls, spec, *, base_uri="", spec_fetch=None):
         """
         Takes in a path to a YAML file, and returns a Specification
         """
-        spec = URLHandler()(spec)
-        return cls.from_dict(spec, base_uri=base_uri)
+        spec = URLHandler(spec_fetch)(spec)
+        return cls.from_dict(spec, base_uri=base_uri, spec_fetch=spec_fetch)
 
     @staticmethod
     def _get_spec_version(spec):
@@ -190,7 +191,7 @@ class Specification(Mapping):
         return version_tuple
 
     @classmethod
-    def from_dict(cls, spec, *, base_uri=""):
+    def from_dict(cls, spec, *, base_uri="", spec_fetch=None):
         """
         Takes in a dictionary, and returns a Specification
         """
@@ -204,22 +205,28 @@ class Specification(Mapping):
         spec = enforce_string_keys(spec)
         version = cls._get_spec_version(spec)
         if version < (3, 0, 0):
-            return Swagger2Specification(spec, base_uri=base_uri)
-        return OpenAPISpecification(spec, base_uri=base_uri)
+            return Swagger2Specification(spec, base_uri=base_uri, spec_fetch=spec_fetch)
+        return OpenAPISpecification(spec, base_uri=base_uri, spec_fetch=spec_fetch)
 
     def clone(self):
-        return type(self)(copy.deepcopy(self._raw_spec), base_uri=self._base_uri)
+        return type(self)(
+            copy.deepcopy(self._raw_spec),
+            base_uri=self._base_uri,
+            spec_fetch=self._spec_fetch,
+        )
 
     @classmethod
-    def load(cls, spec, *, arguments=None):
+    def load(cls, spec, *, arguments=None, spec_fetch=None):
         if isinstance(spec, str) and (
             spec.startswith("http://") or spec.startswith("https://")
         ):
-            return cls.from_url(spec)
+            return cls.from_url(spec, spec_fetch=spec_fetch)
         if not isinstance(spec, dict):
             base_uri = f"{pathlib.Path(spec).parent}{os.sep}"
-            return cls.from_file(spec, arguments=arguments, base_uri=base_uri)
-        return cls.from_dict(spec)
+            return cls.from_file(
+                spec, arguments=arguments, base_uri=base_uri, spec_fetch=spec_fetch
+            )
+        return cls.from_dict(spec, spec_fetch=spec_fetch)
 
     def with_base_path(self, base_path):
         new_spec = self.clone()

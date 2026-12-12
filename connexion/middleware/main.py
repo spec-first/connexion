@@ -365,6 +365,7 @@ class ConnexionMiddleware:
         validate_responses: t.Optional[bool] = None,
         validator_map: t.Optional[dict] = None,
         security_map: t.Optional[dict] = None,
+        spec_fetch: t.Optional[t.Callable[[str], str]] = None,
         **kwargs,
     ) -> None:
         """
@@ -399,6 +400,8 @@ class ConnexionMiddleware:
             :obj:`validators.VALIDATOR_MAP`
         :param security_map: A dictionary of security handlers to use. Defaults to
             :obj:`security.SECURITY_HANDLERS`
+        :param spec_fetch: Function that takes a remote specification or reference URL and
+            returns the document as text. Defaults to using requests.
         :param kwargs: Additional keyword arguments to pass to the `add_api` method of the managed
             middlewares. This can be used to pass arguments to middlewares added beyond the default
             ones.
@@ -419,7 +422,9 @@ class ConnexionMiddleware:
                     str(specification.relative_to(pathlib.Path.cwd()))
                 )
 
-        specification = Specification.load(specification, arguments=arguments)
+        specification = Specification.load(
+            specification, arguments=arguments, spec_fetch=spec_fetch
+        )
 
         options = self.options.replace(
             auth_all_paths=auth_all_paths,
