@@ -796,3 +796,91 @@ def test_form_transformation(api):
         Swagger2Operation._transform_form(mock_self, swagger_form_parameters)
         == openapi_expected
     )
+
+
+def test_form_transformation_keeps_validation_keywords(api):
+    mock_self = mock.Mock()
+
+    swagger_form_parameters = [
+        {
+            "in": "formData",
+            "name": "role",
+            "type": "string",
+            "required": True,
+            "enum": ["user", "guest"],
+            "maxLength": 5,
+            "minLength": 4,
+            "pattern": "^[a-z]+$",
+        },
+        {
+            "in": "formData",
+            "name": "count",
+            "type": "integer",
+            "maximum": 3,
+            "exclusiveMaximum": True,
+            "minimum": 1,
+            "exclusiveMinimum": False,
+            "multipleOf": 1,
+        },
+        {
+            "in": "formData",
+            "name": "tags",
+            "type": "array",
+            "items": {"type": "string"},
+            "collectionFormat": "multi",
+            "maxItems": 2,
+            "minItems": 1,
+            "uniqueItems": True,
+        },
+        {
+            "in": "formData",
+            "name": "file",
+            "type": "file",
+            "minLength": 1,
+        },
+    ]
+
+    openapi_expected = {
+        "schema": {
+            "type": "object",
+            "properties": {
+                "role": {
+                    "type": "string",
+                    "enum": ["user", "guest"],
+                    "maxLength": 5,
+                    "minLength": 4,
+                    "pattern": "^[a-z]+$",
+                },
+                "count": {
+                    "type": "integer",
+                    "maximum": 3,
+                    "exclusiveMaximum": True,
+                    "minimum": 1,
+                    "exclusiveMinimum": False,
+                    "multipleOf": 1,
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "maxItems": 2,
+                    "minItems": 1,
+                    "uniqueItems": True,
+                },
+                # The validator substitutes an empty string for file content, so
+                # string constraints are not translated for file parameters.
+                "file": {"type": "string", "format": "binary"},
+            },
+            "required": ["role"],
+        },
+        "encoding": {
+            "tags": {
+                "style": "form",
+                "explode": True,
+            }
+        },
+    }
+
+    assert (
+        Swagger2Operation._transform_form(mock_self, swagger_form_parameters)
+        == openapi_expected
+    )
