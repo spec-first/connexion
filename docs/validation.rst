@@ -206,25 +206,52 @@ Note that the ``"body"`` and ``"response"`` values are instances of the special 
 datastructure, which can handle Media Type ranges:
 
 .. autoclass:: connexion.datastructures.MediaTypeDict
+   :members:
+   :undoc-members:
+   :show-inheritance:
 
 You can create your own custom Validator by subclassing the
 ``connexion.validators.AbstractRequestBodyValidator`` or
 ``connexion.validators.AbstractResponseBodyValidator`` class and override the defaults by passing
-in a custom ``validator_map`` to your application or API:
+in a custom ``validator_map`` to your application or API.
+
+.. autoclass:: connexion.validators.AbstractRequestBodyValidator
+   :members:
+   :undoc-members:
+   :show-inheritance:
+   :exclude-members: _insert_body, _insert_messages
+
+.. autoclass:: connexion.validators.AbstractResponseBodyValidator
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Below is a minimal example of a custom response body validator that validates XML content:
 
 .. code-block:: python
     :caption: **app.py**
 
     from connexion.datastructures import MediaTypeDict
-    from connexion.validators import AbstractResponseBodyValidator, TextResponseBodyValidator
-
+    from connexion.validators import AbstractResponseBodyValidator, JSONResponseBodyValidator
 
     class MyCustomXMLResponseValidator(AbstractResponseBodyValidator):
 
-        def _parse(self, stream: t.Generator[bytes, None, None]) -> t.Any:
+        def _parse(self, stream):
+            """
+            Parse the incoming stream into a body dict.
+
+            :param stream: A generator of bytes from the response body.
+            :return: A dict representing the parsed body, or ``None`` if the body is empty.
+            """
             ...
 
-        def _validate(self, body: dict):
+        def _validate(self, body):
+            """
+            Validate the parsed body against the operation's schema.
+
+            :param body: The parsed body dict to validate.
+            :raises: :class:`connexion.exceptions.NonConformingResponse` if validation fails.
+            """
             ...
 
 
@@ -322,7 +349,7 @@ Which you then pass into your application or API as mentioned above.
 See our `enforce defaults`_ example for a full example.
 
 Custom type formats
--------------------
+------------------
 
 It is possible to define custom type formats for validation without adding a custom validator, by
 leveraging the ``jsonschema.Draft4Validator.FORMAT_CHECKER.checks`` decorator.
