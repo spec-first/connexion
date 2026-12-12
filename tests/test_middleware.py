@@ -4,9 +4,11 @@ from unittest.mock import Mock
 import pytest
 from connexion import FlaskApp
 from connexion.middleware import ConnexionMiddleware, MiddlewarePosition
+from connexion.middleware.server_error import ServerErrorMiddleware
 from connexion.middleware.swagger_ui import SwaggerUIMiddleware
 from connexion.types import Environ, ResponseStream, StartResponse, WSGIApp
 from starlette.datastructures import MutableHeaders
+from starlette.testclient import TestClient
 
 from conftest import build_app_from_fixture
 
@@ -113,8 +115,6 @@ def test_add_wsgi_middleware(spec):
 
 def test_server_error_middleware():
     """Test that ServerErrorMiddleware returns an RFC 7807 problem response for unhandled exceptions."""
-    from connexion.middleware.server_error import ServerErrorMiddleware
-    from starlette.testclient import TestClient
 
     async def broken_app(scope, receive, send):
         raise RuntimeError("Unexpected failure")
