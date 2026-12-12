@@ -205,10 +205,11 @@ In production, run your application using an ASGI server such as `uvicorn`. If y
     $ uvicorn run:app
 ```
 
-Or with gunicorn:
+Or with gunicorn, using the worker class from the [uvicorn-worker](https://github.com/Kludex/uvicorn-worker) package:
 
 ```shell
-    $ gunicorn -k uvicorn.workers.UvicornWorker run:app
+    $ pip install gunicorn uvicorn-worker
+    $ gunicorn -k uvicorn_worker.UvicornWorker run:app
 ```
 
 ----
