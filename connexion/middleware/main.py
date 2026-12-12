@@ -26,7 +26,7 @@ from connexion.middleware.swagger_ui import SwaggerUIMiddleware
 from connexion.options import SwaggerUIOptions
 from connexion.resolver import Resolver
 from connexion.spec import Specification
-from connexion.types import MaybeAwaitable
+from connexion.types import MaybeAwaitable, SpecFetch
 from connexion.uri_parsing import AbstractURIParser
 from connexion.utils import inspect_function_arguments
 
@@ -365,7 +365,7 @@ class ConnexionMiddleware:
         validate_responses: t.Optional[bool] = None,
         validator_map: t.Optional[dict] = None,
         security_map: t.Optional[dict] = None,
-        spec_fetch: t.Optional[t.Callable[[str], str]] = None,
+        spec_fetch: t.Optional[SpecFetch] = None,
         **kwargs,
     ) -> None:
         """

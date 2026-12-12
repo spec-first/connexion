@@ -130,8 +130,9 @@ function instead. Connexion expects the authorization server to receive the OAut
 return the token information in the same format as a validation function. When both
 ``x-tokenInfoUrl`` and ``x-tokenInfoFunc`` are used, Connexion will prioritize the function.
 
-By default, Connexion uses ``httpx.AsyncClient`` to fetch token information. To reuse your
-own async client, pass it to ``OAuthSecurityHandler`` through the ``security_map``:
+Install ``connexion[httpx]`` to use the default ``httpx.AsyncClient`` for token checks.
+To use your own async client instead, pass it to ``OAuthSecurityHandler`` through the
+``security_map``:
 
 .. code-block:: python
 

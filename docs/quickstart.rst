@@ -17,8 +17,14 @@ Connexion provides 'extras' with optional dependencies to unlock additional feat
 - :code:`swagger-ui`: Enables a Swagger UI console for your application.
 - :code:`uvicorn`: Enables to run the your application using :code:`app.run()` for
   development instead of using an external ASGI server.
+- :code:`requests`: Fetches remote specifications and references when you do not pass
+  :code:`spec_fetch`.
+- :code:`httpx`: Enables :code:`app.test_client()` and remote OAuth token checks without
+  a custom client.
 
-You can install them as follows:
+To keep both previous defaults, run :code:`pip install 'connexion[requests,httpx]'`.
+
+You can install other extras as follows:
 
 .. code-block:: bash
 

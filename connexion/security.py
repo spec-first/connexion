@@ -50,8 +50,6 @@ import logging
 import os
 import typing as t
 
-import httpx
-
 from connexion.decorators.parameter import inspect_function_arguments
 from connexion.exceptions import OAuthProblem, OAuthResponseProblem, OAuthScopeProblem
 from connexion.lifecycle import ConnexionRequest
@@ -67,7 +65,7 @@ NO_VALUE = object()
 class AbstractSecurityHandler:
     required_scopes_kw = "required_scopes"
     request_kw = "request"
-    client = None
+    client: t.Optional["TokenInfoClient"] = None
     security_definition_key: str
     """The key which contains the value for the function name to resolve."""
     environ_key: str
@@ -396,6 +394,14 @@ class OAuthSecurityHandler(AbstractSecurityHandler):
 
         async def wrapper(token):
             if self.client is None:
+                try:
+                    import httpx
+                except ModuleNotFoundError as exc:
+                    raise ImportError(
+                        "Install connexion[httpx] for remote OAuth token checks or "
+                        "provide a client to OAuthSecurityHandler."
+                    ) from exc
+
                 self.client = httpx.AsyncClient()
             headers = {"Authorization": f"Bearer {token}"}
             token_request = await self.client.get(

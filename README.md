@@ -97,8 +97,12 @@ Connexion provides 'extras' with optional dependencies to unlock additional feat
   development instead of using an external ASGI server.
 - `flask`: Enables the `FlaskApp` to build applications compatible with the Flask
   ecosystem.
+- `requests`: Fetches remote specifications and references when you do not pass `spec_fetch`.
+- `httpx`: Enables `app.test_client()` and remote OAuth token checks without a custom client.
 
-You can install them as follows:
+To keep both previous defaults, run `pip install 'connexion[requests,httpx]'`.
+
+You can install other extras as follows:
 
 ```shell
     $ pip install connexion[swagger-ui]

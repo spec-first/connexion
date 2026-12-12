@@ -11,14 +11,15 @@ from collections.abc import Mapping
 from copy import deepcopy
 from functools import partial
 
-import requests
 import yaml
 from jsonschema import Draft4Validator
 from jsonschema.exceptions import ValidationError
 from jsonschema.validators import extend
 from referencing import Registry, Resource
+from referencing.exceptions import Unresolvable, Unretrievable
 from referencing.jsonschema import DRAFT4
 
+from .types import SpecFetch
 from .utils import deep_get
 
 
@@ -55,11 +56,19 @@ class FileHandler:
 class URLHandler:
     """Handler to resolve url refs."""
 
-    def __init__(self, fetch: t.Optional[t.Callable[[str], str]] = None):
+    def __init__(self, fetch: t.Optional[SpecFetch] = None):
         self.fetch = fetch
 
     def __call__(self, uri):
         if self.fetch is None:
+            try:
+                import requests
+            except ModuleNotFoundError as exc:
+                raise ImportError(
+                    "Install connexion[requests] to fetch remote specifications and "
+                    "references or provide spec_fetch."
+                ) from exc
+
             response = requests.get(uri)
             response.raise_for_status()
             text = response.text
@@ -131,8 +140,15 @@ def resolve_refs(spec, store=None, base_uri="", *, spec_fetch=None):
                 node[i] = _do_resolve(node[i], resolver)
         return node
 
-    res = _do_resolve(spec, registry.resolver(base_uri))
-    return res
+    try:
+        return _do_resolve(spec, registry.resolver(base_uri))
+    except Unresolvable as exc:
+        cause = exc.__cause__
+        if isinstance(cause, Unretrievable) and isinstance(
+            cause.__cause__, ImportError
+        ):
+            raise cause.__cause__ from None
+        raise
 
 
 def format_error_with_path(exception: ValidationError) -> str:

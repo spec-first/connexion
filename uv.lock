@@ -313,14 +313,12 @@ source = { editable = "." }
 default-groups = ["tests"]
 dependencies = [
     { name = "asgiref" },
-    { name = "httpx" },
     { name = "inflection" },
     { name = "jinja2" },
     { name = "jsonschema" },
     { name = "python-multipart" },
     { name = "pyyaml" },
     { name = "referencing" },
-    { name = "requests" },
     { name = "starlette" },
     { name = "werkzeug" },
 ]
@@ -330,8 +328,14 @@ flask = [
     { name = "a2wsgi" },
     { name = "flask", extra = ["async"] },
 ]
+httpx = [
+    { name = "httpx" },
+]
 mock = [
     { name = "jsf" },
+]
+requests = [
+    { name = "requests" },
 ]
 swagger-ui = [
     { name = "swagger-ui-bundle" },
@@ -368,7 +372,7 @@ requires-dist = [
     { name = "a2wsgi", marker = "extra == 'flask'", specifier = ">=1.7" },
     { name = "asgiref", specifier = ">=3.4" },
     { name = "flask", extras = ["async"], marker = "extra == 'flask'", specifier = ">=2.2" },
-    { name = "httpx", specifier = ">=0.23" },
+    { name = "httpx", marker = "extra == 'httpx'", specifier = ">=0.23" },
     { name = "inflection", specifier = ">=0.3.1" },
     { name = "jinja2", specifier = ">=3.0.0" },
     { name = "jsf", marker = "extra == 'mock'", specifier = ">=0.10.0" },
@@ -376,13 +380,13 @@ requires-dist = [
     { name = "python-multipart", specifier = ">=0.0.15" },
     { name = "pyyaml", specifier = ">=5.1" },
     { name = "referencing", specifier = ">=0.12.0" },
-    { name = "requests", specifier = ">=2.27" },
+    { name = "requests", marker = "extra == 'requests'", specifier = ">=2.27" },
     { name = "starlette", specifier = ">=0.35" },
     { name = "swagger-ui-bundle", marker = "extra == 'swagger-ui'", specifier = ">=1.1.0" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'uvicorn'", specifier = ">=0.17.6" },
     { name = "werkzeug", specifier = ">=2.2.1" },
 ]
-provides-extras = ["flask", "swagger-ui", "uvicorn", "mock"]
+provides-extras = ["flask", "swagger-ui", "uvicorn", "mock", "httpx", "requests"]
 
 [package.metadata.requires-dev]
 ci = [
