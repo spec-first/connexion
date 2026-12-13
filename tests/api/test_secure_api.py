@@ -2,8 +2,9 @@ import base64
 import json
 
 import pytest
-from connexion import App
+from connexion import App, AsyncApp
 from connexion.exceptions import OAuthProblem
+from connexion.resolver import RestyResolver
 from connexion.security import NO_VALUE, BasicSecurityHandler, OAuthSecurityHandler
 
 from tests.conftest import OPENAPI3_SPEC
@@ -374,4 +375,58 @@ def test_security_map_custom_type(secure_api_spec_dir):
         "/v1.0/greeting_oidc",
         headers={"Authorization": f"bearer {valid_token}"},
     )
+    assert res.status_code == 200
+
+
+def test_security_with_resty_resolved_operation_id():
+    """Operations resolving to the same function should keep their own security."""
+    spec = {
+        "openapi": "3.0.0",
+        "info": {"title": "Resty resolved operations", "version": "1.0"},
+        "components": {
+            "securitySchemes": {
+                "basic": {
+                    "type": "http",
+                    "scheme": "basic",
+                    "x-basicInfoFunc": "fakeapi.auth.fake_basic_auth",
+                }
+            }
+        },
+        "paths": {
+            "/foo-bar/{id}": {
+                "delete": {
+                    "security": [{"basic": []}],
+                    "parameters": [
+                        {
+                            "name": "id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "string"},
+                        }
+                    ],
+                    "responses": {"200": {"description": "OK"}},
+                }
+            },
+            "/foo-bar": {
+                "delete": {
+                    "security": [],
+                    "responses": {"200": {"description": "OK"}},
+                }
+            },
+        },
+    }
+    # Both operations resolve to fakeapi.foo_bar.delete
+    app = AsyncApp(__name__)
+    app.add_api(spec, resolver=RestyResolver("fakeapi"))
+    app_client = app.test_client()
+
+    res = app_client.delete("/foo-bar/42")
+    assert res.status_code == 401
+
+    res = app_client.delete(
+        "/foo-bar/42", headers={"Authorization": "Basic dGVzdDp0ZXN0"}
+    )
+    assert res.status_code == 200
+
+    res = app_client.delete("/foo-bar")
     assert res.status_code == 200
