@@ -4,6 +4,7 @@ import json
 import pytest
 from connexion import App, AsyncApp
 from connexion.exceptions import OAuthProblem
+from connexion.resolver import RestyResolver
 from connexion.security import NO_VALUE, BasicSecurityHandler, OAuthSecurityHandler
 
 from tests.conftest import OPENAPI3_SPEC
@@ -377,11 +378,11 @@ def test_security_map_custom_type(secure_api_spec_dir):
     assert res.status_code == 200
 
 
-def test_security_with_shared_operation_id():
+def test_security_with_resty_resolved_operation_id():
     """Operations resolving to the same function should keep their own security."""
     spec = {
         "openapi": "3.0.0",
-        "info": {"title": "Shared operation id", "version": "1.0"},
+        "info": {"title": "Resty resolved operations", "version": "1.0"},
         "components": {
             "securitySchemes": {
                 "basic": {
@@ -392,31 +393,40 @@ def test_security_with_shared_operation_id():
             }
         },
         "paths": {
-            "/secure": {
-                "get": {
-                    "operationId": "fakeapi.hello.get",
+            "/foo-bar/{id}": {
+                "delete": {
                     "security": [{"basic": []}],
+                    "parameters": [
+                        {
+                            "name": "id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "string"},
+                        }
+                    ],
                     "responses": {"200": {"description": "OK"}},
                 }
             },
-            "/public": {
-                "get": {
-                    "operationId": "fakeapi.hello.get",
+            "/foo-bar": {
+                "delete": {
                     "security": [],
                     "responses": {"200": {"description": "OK"}},
                 }
             },
         },
     }
+    # Both operations resolve to fakeapi.foo_bar.delete
     app = AsyncApp(__name__)
-    app.add_api(spec)
+    app.add_api(spec, resolver=RestyResolver("fakeapi"))
     app_client = app.test_client()
 
-    res = app_client.get("/secure")
+    res = app_client.delete("/foo-bar/42")
     assert res.status_code == 401
 
-    res = app_client.get("/secure", headers={"Authorization": "Basic dGVzdDp0ZXN0"})
+    res = app_client.delete(
+        "/foo-bar/42", headers={"Authorization": "Basic dGVzdDp0ZXN0"}
+    )
     assert res.status_code == 200
 
-    res = app_client.get("/public")
+    res = app_client.delete("/foo-bar")
     assert res.status_code == 200
