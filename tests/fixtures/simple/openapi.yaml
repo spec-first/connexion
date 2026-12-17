@@ -749,6 +749,26 @@ paths:
       responses:
         '200':
           description: OK
+  /parameters-in-root-path-overridden:
+    parameters:
+      - in: query
+        name: title
+        required: true
+        schema:
+          type: string
+          maxLength: 3
+    get:
+      summary: Test an operation parameter overriding a path parameter
+      operationId: fakeapi.hello.overridden_path_parameters_in_get_method
+      parameters:
+        - in: query
+          name: title
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
   /goodday/noheader:
     post:
       summary: Generate good day greeting
