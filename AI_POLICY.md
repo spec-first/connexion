@@ -1,8 +1,8 @@
 # AI Usage Policy
 
-Connexion allows the use of AI tools for contributing to the project.
-However, we want to make sure that a human is always in the driving seat,
-understands the code they submit, and interacts directly with the maintainers instead
+Connexion allows contributors to use AI tools.
+However, a human must always be in the driving seat,
+understand the code they submit, and interact directly with the maintainers instead
 of through an AI agent.
 
 ## Principles
