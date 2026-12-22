@@ -7,22 +7,20 @@ of through an AI agent.
 
 ## Principles
 
-Concretely, we have the following principles:
+- **All AI usage must be disclosed.** State which tools you used
+  (e.g. Claude Code, Cursor, Amp) along with the extent that the work
+  was AI-assisted.
 
-- **All AI usage in any form must be disclosed.** You must state
-  the tool you used (e.g. Claude Code, Cursor, Amp) along with
-  the extent that the work was AI-assisted.
-
-- **The human-in-the-loop must fully understand all code.** If you
+- **Contributors must fully understand all code they submit.** If you
   can't explain what your changes do and how they interact with the
   greater system, make this very clear in your communication.
 
-- **Issues and discussions can use AI assistance but must have a full
-  human-in-the-loop.** This means that any content generated with AI
-  must have been reviewed _and edited_ by a human before submission.
-  AI is very good at being overly verbose and including noise that
+- **Issues and discussions may be AI-assisted, but must be reviewed
+  _and edited_ by a human before submission.** AI is very good at
+  being overly verbose and including noise that
   distracts from the main point. Humans must do their research and
   trim this down. Again, significant AI usage should be disclosed.
+  Don't be a meat proxy.
 
 ## There are Humans Here
 
