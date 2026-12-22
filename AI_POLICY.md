@@ -1,7 +1,7 @@
 # AI Usage Policy
 
 Connexion welcomes and encourages the responsible use of AI tools.
-However, a human must always be in the driving seat,
+This means a human must always be in the driving seat,
 understand the code they submit, and interact directly with the maintainers instead
 of through an AI agent.
 
