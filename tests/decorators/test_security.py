@@ -132,6 +132,45 @@ async def test_verify_oauth_invalid_local_token_response_none():
         await wrapped_func(request)
 
 
+async def test_verify_oauth_no_value_token_response():
+    def somefunc(token):
+        return NO_VALUE
+
+    security_handler = OAuthSecurityHandler()
+    wrapped_func = security_handler._get_verify_func(
+        somefunc, security_handler.validate_scope, ["admin"]
+    )
+
+    request = ConnexionRequest(
+        scope={"type": "http", "headers": [[b"authorization", b"Bearer 123"]]}
+    )
+
+    assert await wrapped_func(request) is NO_VALUE
+
+
+async def test_verify_oauth_null_scope():
+    tokeninfo = dict(uid="foo", scope=None)
+
+    def token_info(token):
+        return tokeninfo
+
+    security_handler = OAuthSecurityHandler()
+    wrapped_func = security_handler._get_verify_func(
+        token_info, security_handler.validate_scope, ["admin"]
+    )
+
+    request = ConnexionRequest(
+        scope={"type": "http", "headers": [[b"authorization", b"Bearer 123"]]}
+    )
+
+    with pytest.raises(OAuthScopeProblem):
+        await wrapped_func(request)
+
+    # A null 'scope' falls back to the legacy 'scopes' key.
+    tokeninfo["scopes"] = "admin"
+    assert await wrapped_func(request) is tokeninfo
+
+
 async def test_verify_oauth_scopes_local():
     tokeninfo = dict(uid="foo", scope="scope1 scope2")
 
