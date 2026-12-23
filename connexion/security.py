@@ -350,8 +350,10 @@ class OAuthSecurityHandler(AbstractSecurityHandler):
         :param token_scopes: Scopes granted by authorization server
         :rtype: bool
         """
-        required_scopes = set(required_scopes)
-        if isinstance(token_scopes, list):
+        required_scopes = set(required_scopes or ())
+        if token_scopes is None:
+            token_scopes = set()
+        elif isinstance(token_scopes, (list, tuple, set, frozenset)):
             token_scopes = set(token_scopes)
         else:
             token_scopes = set(token_scopes.split())
@@ -411,9 +413,11 @@ class OAuthSecurityHandler(AbstractSecurityHandler):
             token_info = await get_token_info(
                 request, token, required_scopes=required_scopes
             )
+            if token_info is NO_VALUE:
+                return NO_VALUE
 
             # Fallback to 'scopes' for backward compatibility
-            token_scopes = token_info.get("scope", token_info.get("scopes", ""))
+            token_scopes = token_info.get("scope") or token_info.get("scopes", "")
 
             validation = scope_validate_func(required_scopes, token_scopes)
             while asyncio.iscoroutine(validation):
