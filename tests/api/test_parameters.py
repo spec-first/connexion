@@ -333,17 +333,47 @@ def test_mixed_formdata(simple_app):
     }
 
 
-def test_formdata_file_upload_bad_request(simple_app):
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Content-Type": b"multipart/form-data; boundary=-"},
+        {},
+    ],
+)
+def test_formdata_file_upload_bad_request(simple_app, headers):
     app_client = simple_app.test_client()
-    resp = app_client.post(
-        "/v1.0/test-formData-file-upload",
-        headers={"Content-Type": b"multipart/form-data; boundary=-"},
-    )
+    resp = app_client.post("/v1.0/test-formData-file-upload", headers=headers)
     assert resp.status_code == 400
     assert resp.json()["detail"] in [
         "Missing formdata parameter 'file'",
         "'file' is a required property",  # OAS3
     ]
+
+
+@pytest.mark.parametrize(
+    "content_type, content",
+    [
+        pytest.param(None, b'{"file": "test"}', id="no content type"),
+        pytest.param("multipart/form-data", b'{"file": "test"}', id="no boundary"),
+        pytest.param("multipart/form-data; boundary=-", b'{"file": "test"}', id="json"),
+        pytest.param(
+            "multipart/form-data; boundary=-",
+            b"---\r\nContent-Type: text/plain\r\n\r\ntest\r\n-----\r\n",
+            id="part without name",
+        ),
+    ],
+)
+def test_formdata_file_upload_malformed_body(simple_app, content_type, content):
+    """Test that a body that is not valid multipart data is rejected as a bad request."""
+    app_client = simple_app.test_client()
+    resp = app_client.post(
+        "/v1.0/test-formData-file-upload",
+        content=content,
+        headers={"Content-Type": content_type} if content_type else {},
+    )
+    assert resp.status_code == 400, resp.text
+    assert resp.json()["title"] == "Bad Request"
+    assert resp.json()["detail"]
 
 
 def test_formdata_file_upload_missing_param(simple_app):
