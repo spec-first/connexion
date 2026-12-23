@@ -13,6 +13,7 @@ from connexion.exceptions import (
 from connexion.lifecycle import ConnexionRequest
 from connexion.security import (
     NO_VALUE,
+    AbstractSecurityHandler,
     ApiKeySecurityHandler,
     BasicSecurityHandler,
     BearerSecurityHandler,
@@ -308,6 +309,41 @@ async def test_verify_bearer_scopes():
     )
 
     assert await wrapped_func(request) == {"sub": "foo"}
+
+
+async def test_custom_handler_receives_scopes():
+    def custom_info(required_scopes=None):
+        if required_scopes == ["admin"]:
+            return {"sub": "foo"}
+        return None
+
+    class CustomSecurityHandler(AbstractSecurityHandler):
+        pass
+
+    security_handler = CustomSecurityHandler()
+
+    with patch.object(security_handler, "_resolve_func", return_value=custom_info):
+        wrapped_func = security_handler.get_fn({"type": "custom"}, ["admin"])
+
+    request = ConnexionRequest(scope={"type": "http", "headers": []})
+
+    assert await wrapped_func(request) == {"sub": "foo"}
+
+
+def test_custom_handler_without_scopes_is_deprecated():
+    class LegacySecurityHandler(BasicSecurityHandler):
+        def _get_verify_func(self, basic_info_func):
+            return super()._get_verify_func(basic_info_func)
+
+    security_handler = LegacySecurityHandler()
+
+    with patch.object(
+        security_handler, "_resolve_func", return_value=lambda u, p: {"sub": u}
+    ):
+        with pytest.warns(DeprecationWarning, match="required_scopes"):
+            wrapped_func = security_handler.get_fn({"type": "basic"}, ["admin"])
+
+    assert wrapped_func is not None
 
 
 async def test_multiple_schemes():

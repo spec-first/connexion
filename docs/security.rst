@@ -194,8 +194,9 @@ by subclassing the ``connexion.security.AbstractSecurityHandler`` class and pass
         "{type}": MyCustomSecurityHandler,
     }
 
-The ``required_scopes`` argument of ``_get_verify_func`` is optional. If your handler accepts it,
-Connexion passes the scopes listed for the scheme in the operation's security requirement.
+Connexion passes the scopes listed for the scheme in the operation's security requirement as the
+``required_scopes`` argument of ``_get_verify_func``. Handlers whose ``_get_verify_func`` does not
+accept ``required_scopes`` are deprecated and will no longer be supported in Connexion 4.0.
 
 .. tab-set::
 

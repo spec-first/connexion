@@ -233,7 +233,7 @@ def test_security_map(secure_api_spec_dir, spec):
     class MyBasicSecurityHandler(BasicSecurityHandler):
         """Uses my_basic instead of basic as auth type."""
 
-        def _get_verify_func(self, basic_info_func):
+        def _get_verify_func(self, basic_info_func, required_scopes=None):
             check_basic_info_func = self.check_basic_auth(basic_info_func)
 
             def wrapper(request):
@@ -248,7 +248,9 @@ def test_security_map(secure_api_spec_dir, spec):
                 except Exception:
                     raise OAuthProblem(detail="Invalid authorization header")
 
-                return check_basic_info_func(request, username, password)
+                return check_basic_info_func(
+                    request, username, password, required_scopes=required_scopes
+                )
 
             return wrapper
 
