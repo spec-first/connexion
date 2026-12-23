@@ -2,8 +2,9 @@ import logging
 import typing as t
 
 from jsonschema import Draft4Validator, ValidationError
+from python_multipart.exceptions import FormParserError
 from starlette.datastructures import Headers, UploadFile
-from starlette.formparsers import FormParser, MultiPartParser
+from starlette.formparsers import FormParser, MultiPartException, MultiPartParser
 from starlette.types import Scope
 
 from connexion.exceptions import BadRequestProblem, ExtraParameterProblem
@@ -49,7 +50,10 @@ class FormDataValidator(AbstractRequestBodyValidator):
     async def _parse(self, stream: t.AsyncGenerator[bytes, None], scope: Scope) -> dict:
         headers = Headers(scope=scope)
         form_parser = self._form_parser_cls(headers, stream)
-        data = await form_parser.parse()
+        try:
+            data = await form_parser.parse()
+        except (FormParserError, MultiPartException) as e:
+            raise BadRequestProblem(detail=str(e))
 
         if self._uri_parser is not None:
             # Don't parse file_data
@@ -120,3 +124,15 @@ class MultiPartFormDataValidator(FormDataValidator):
     @property
     def _form_parser_cls(self):
         return MultiPartParser
+
+    async def _parse(self, stream: t.AsyncGenerator[bytes, None], scope: Scope) -> dict:
+        if "content-type" not in Headers(scope=scope):
+            # Without the header, there is no boundary to parse the body with. An empty body is
+            # still a valid empty form.
+            if any([chunk async for chunk in stream]):
+                raise BadRequestProblem(
+                    detail="Missing Content-Type header with multipart boundary"
+                )
+            return {}
+
+        return await super()._parse(stream, scope)
