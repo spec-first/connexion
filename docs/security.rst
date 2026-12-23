@@ -187,12 +187,15 @@ by subclassing the ``connexion.security.AbstractSecurityHandler`` class and pass
         security_definition_key = "x-{type}InfoFunc"
         environ_key = "{TYPE}INFO_FUNC"
 
-        def _get_verify_func(self, {type}_info_func):
+        def _get_verify_func(self, {type}_info_func, required_scopes=None):
         ...
 
     security_map = {
         "{type}": MyCustomSecurityHandler,
     }
+
+The ``required_scopes`` argument of ``_get_verify_func`` is optional. If your handler accepts it,
+Connexion passes the scopes listed for the scheme in the operation's security requirement.
 
 .. tab-set::
 

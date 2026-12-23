@@ -80,6 +80,9 @@ class AbstractSecurityHandler:
             logger.warning("... %s missing", self.security_definition_key)
             return None
 
+        # Custom handlers may override `_get_verify_func` without a `required_scopes` parameter
+        if self._accepts_kwarg(self._get_verify_func, self.required_scopes_kw):
+            return self._get_verify_func(security_func, required_scopes=required_scopes)
         return self._get_verify_func(security_func)
 
     @classmethod
@@ -174,7 +177,7 @@ class BasicSecurityHandler(AbstractSecurityHandler):
     security_definition_key = "x-basicInfoFunc"
     environ_key = "BASICINFO_FUNC"
 
-    def _get_verify_func(self, basic_info_func):
+    def _get_verify_func(self, basic_info_func, required_scopes=None):
         check_basic_info_func = self.check_basic_auth(basic_info_func)
 
         def wrapper(request):
@@ -189,7 +192,9 @@ class BasicSecurityHandler(AbstractSecurityHandler):
             except Exception:
                 raise OAuthProblem(detail="Invalid authorization header")
 
-            return check_basic_info_func(request, username, password)
+            return check_basic_info_func(
+                request, username, password, required_scopes=required_scopes
+            )
 
         return wrapper
 
@@ -210,7 +215,7 @@ class BearerSecurityHandler(AbstractSecurityHandler):
     def check_bearer_token(self, token_info_func):
         return self._generic_check(token_info_func, "Provided token is not valid")
 
-    def _get_verify_func(self, token_info_func):
+    def _get_verify_func(self, token_info_func, required_scopes=None):
         """
         :param token_info_func: types.FunctionType
         :rtype: types.FunctionType
@@ -221,7 +226,7 @@ class BearerSecurityHandler(AbstractSecurityHandler):
             auth_type, token = self.get_auth_header_value(request)
             if auth_type != "bearer":
                 return NO_VALUE
-            return check_bearer_func(request, token)
+            return check_bearer_func(request, token, required_scopes=required_scopes)
 
         return wrapper
 

@@ -15,6 +15,7 @@ from connexion.security import (
     NO_VALUE,
     ApiKeySecurityHandler,
     BasicSecurityHandler,
+    BearerSecurityHandler,
     OAuthSecurityHandler,
     SecurityHandlerFactory,
 )
@@ -263,6 +264,50 @@ async def test_verify_apikey_scopes():
         )
 
         assert await wrapped_func(request) == {"sub": "foo"}
+
+
+async def test_verify_basic_scopes():
+    def basic_info(username, password, required_scopes=None):
+        if username == "foo" and password == "bar" and required_scopes == ["admin"]:
+            return {"sub": "foo"}
+        return None
+
+    security_handler = BasicSecurityHandler()
+    scheme_basic = {"type": "http", "scheme": "basic"}
+
+    with patch.object(
+        security_handler, "_resolve_func", return_value=basic_info
+    ) as mock_resolve_func:
+        wrapped_func = security_handler.get_fn(scheme_basic, ["admin"])
+        mock_resolve_func.assert_called_once()
+
+    request = ConnexionRequest(
+        scope={"type": "http", "headers": [[b"authorization", b"Basic Zm9vOmJhcg=="]]}
+    )
+
+    assert await wrapped_func(request) == {"sub": "foo"}
+
+
+async def test_verify_bearer_scopes():
+    def bearer_info(token, required_scopes=None):
+        if token == "123" and required_scopes == ["admin"]:
+            return {"sub": "foo"}
+        return None
+
+    security_handler = BearerSecurityHandler()
+    scheme_bearer = {"type": "http", "scheme": "bearer"}
+
+    with patch.object(
+        security_handler, "_resolve_func", return_value=bearer_info
+    ) as mock_resolve_func:
+        wrapped_func = security_handler.get_fn(scheme_bearer, ["admin"])
+        mock_resolve_func.assert_called_once()
+
+    request = ConnexionRequest(
+        scope={"type": "http", "headers": [[b"authorization", b"Bearer 123"]]}
+    )
+
+    assert await wrapped_func(request) == {"sub": "foo"}
 
 
 async def test_multiple_schemes():
