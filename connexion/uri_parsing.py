@@ -160,7 +160,11 @@ class OpenAPIURIParser(AbstractURIParser):
             form_data[k] = self._resolve_param_duplicates(
                 form_data[k], encoding, "form"
             )
-            if "contentType" in encoding and all_json([encoding.get("contentType")]):
+            # contentType can be a comma-separated list of media types
+            if "contentType" in encoding and all_json(
+                content_type.strip()
+                for content_type in encoding["contentType"].split(",")
+            ):
                 form_data[k] = json.loads(form_data[k])
             elif defn and defn["type"] == "array":
                 form_data[k] = self._split(form_data[k], encoding, "form")
