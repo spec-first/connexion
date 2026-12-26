@@ -45,6 +45,7 @@ OpenAPI 3.0 lets you describe APIs protected using the following security scheme
 
 import asyncio
 import base64
+import functools
 import http.cookies
 import logging
 import os
@@ -177,11 +178,7 @@ class AbstractSecurityHandler:
         check_func = self._generic_check(
             function, "Provided authorization is not valid"
         )
-
-        def wrapper(request):
-            return check_func(request, required_scopes=required_scopes)
-
-        return wrapper
+        return functools.partial(check_func, required_scopes=required_scopes)
 
 
 class BasicSecurityHandler(AbstractSecurityHandler):

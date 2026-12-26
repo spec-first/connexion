@@ -330,6 +330,33 @@ async def test_custom_handler_receives_scopes():
     assert await wrapped_func(request) == {"sub": "foo"}
 
 
+async def test_custom_handler_passes_credentials_to_base_checker():
+    def custom_info(token, required_scopes=None):
+        if token == "123" and required_scopes == ["admin"]:
+            return {"sub": "foo"}
+        return None
+
+    class CustomSecurityHandler(AbstractSecurityHandler):
+        def _get_verify_func(self, custom_info_func, required_scopes=None):
+            check = super()._get_verify_func(custom_info_func, required_scopes)
+
+            def wrapper(request):
+                return check(request, request.headers["x-token"])
+
+            return wrapper
+
+    security_handler = CustomSecurityHandler()
+
+    with patch.object(security_handler, "_resolve_func", return_value=custom_info):
+        wrapped_func = security_handler.get_fn({"type": "custom"}, ["admin"])
+
+    request = ConnexionRequest(
+        scope={"type": "http", "headers": [[b"x-token", b"123"]]}
+    )
+
+    assert await wrapped_func(request) == {"sub": "foo"}
+
+
 def test_custom_handler_without_scopes_is_deprecated():
     class LegacySecurityHandler(BasicSecurityHandler):
         def _get_verify_func(self, basic_info_func):
