@@ -81,7 +81,7 @@ class AbstractSecurityHandler:
             logger.warning("... %s missing", self.security_definition_key)
             return None
 
-        if self._accepts_kwarg(self._get_verify_func, self.required_scopes_kw):
+        if self._accepts_kwarg(self._get_verify_func, "required_scopes"):
             return self._get_verify_func(security_func, required_scopes=required_scopes)
 
         warnings.warn(

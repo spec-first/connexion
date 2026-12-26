@@ -346,6 +346,29 @@ def test_custom_handler_without_scopes_is_deprecated():
     assert wrapped_func is not None
 
 
+async def test_custom_required_scopes_kw_still_receives_scopes(recwarn):
+    def basic_info(username, password, roles=None):
+        if roles == ["admin"]:
+            return {"sub": username}
+        return None
+
+    class RolesSecurityHandler(BasicSecurityHandler):
+        required_scopes_kw = "roles"
+
+    security_handler = RolesSecurityHandler()
+
+    with patch.object(security_handler, "_resolve_func", return_value=basic_info):
+        wrapped_func = security_handler.get_fn({"type": "basic"}, ["admin"])
+
+    assert not [w for w in recwarn if issubclass(w.category, DeprecationWarning)]
+
+    request = ConnexionRequest(
+        scope={"type": "http", "headers": [[b"authorization", b"Basic Zm9vOmJhcg=="]]}
+    )
+
+    assert await wrapped_func(request) == {"sub": "foo"}
+
+
 async def test_multiple_schemes():
     def apikey1_info(apikey, required_scopes=None):
         if apikey == "foobar":
