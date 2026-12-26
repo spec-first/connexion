@@ -149,7 +149,7 @@ class AbstractRequestBodyValidator:
             self._validate(body)
 
         # If MUTABLE_VALIDATION is enabled, include any changes made during validation in the messages to send
-        if self.MUTABLE_VALIDATION:
+        if self.MUTABLE_VALIDATION and body is not None:
             # Include changes made during validation
             receive, scope = self._insert_body(receive, body=body, scope=scope)
         else:
