@@ -318,12 +318,10 @@ async def test_custom_handler_receives_scopes():
         return None
 
     class CustomSecurityHandler(AbstractSecurityHandler):
-        pass
+        def _resolve_func(self, security_scheme):
+            return custom_info
 
-    security_handler = CustomSecurityHandler()
-
-    with patch.object(security_handler, "_resolve_func", return_value=custom_info):
-        wrapped_func = security_handler.get_fn({"type": "custom"}, ["admin"])
+    wrapped_func = CustomSecurityHandler().get_fn({"type": "custom"}, ["admin"])
 
     request = ConnexionRequest(scope={"type": "http", "headers": []})
 
@@ -345,10 +343,10 @@ async def test_custom_handler_passes_credentials_to_base_checker():
 
             return wrapper
 
-    security_handler = CustomSecurityHandler()
+        def _resolve_func(self, security_scheme):
+            return custom_info
 
-    with patch.object(security_handler, "_resolve_func", return_value=custom_info):
-        wrapped_func = security_handler.get_fn({"type": "custom"}, ["admin"])
+    wrapped_func = CustomSecurityHandler().get_fn({"type": "custom"}, ["admin"])
 
     request = ConnexionRequest(
         scope={"type": "http", "headers": [[b"x-token", b"123"]]}
@@ -362,13 +360,11 @@ def test_custom_handler_without_scopes_is_deprecated():
         def _get_verify_func(self, basic_info_func):
             return super()._get_verify_func(basic_info_func)
 
-    security_handler = LegacySecurityHandler()
+        def _resolve_func(self, security_scheme):
+            return lambda username, password: {"sub": username}
 
-    with patch.object(
-        security_handler, "_resolve_func", return_value=lambda u, p: {"sub": u}
-    ):
-        with pytest.warns(DeprecationWarning, match="required_scopes"):
-            wrapped_func = security_handler.get_fn({"type": "basic"}, ["admin"])
+    with pytest.warns(DeprecationWarning, match="required_scopes"):
+        wrapped_func = LegacySecurityHandler().get_fn({"type": "basic"}, ["admin"])
 
     assert wrapped_func is not None
 
@@ -382,10 +378,10 @@ async def test_custom_required_scopes_kw_still_receives_scopes(recwarn):
     class RolesSecurityHandler(BasicSecurityHandler):
         required_scopes_kw = "roles"
 
-    security_handler = RolesSecurityHandler()
+        def _resolve_func(self, security_scheme):
+            return basic_info
 
-    with patch.object(security_handler, "_resolve_func", return_value=basic_info):
-        wrapped_func = security_handler.get_fn({"type": "basic"}, ["admin"])
+    wrapped_func = RolesSecurityHandler().get_fn({"type": "basic"}, ["admin"])
 
     assert not [w for w in recwarn if issubclass(w.category, DeprecationWarning)]
 
