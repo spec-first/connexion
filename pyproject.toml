@@ -88,7 +88,7 @@ ci = [
 
 [tool.uv]
 # Also picked up by setup-uv in CI. Keep in line with the uv-pre-commit rev.
-required-version = ">=0.13.5,<0.14"
+required-version = ">=0.14.0,<0.15"
 default-groups = ["tests"]
 
 [tool.uv.build-backend]
