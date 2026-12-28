@@ -3,3 +3,7 @@
 
 def search():
     return ""
+
+
+def delete(id=None):
+    return ""
