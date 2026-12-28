@@ -112,6 +112,24 @@ async def test_uri_parser_form_params(
 
 
 @pytest.mark.parametrize(
+    "content_type, expected",
+    [
+        ("application/json", {"a": 1}),
+        ("application/json, application/vnd.api+json", {"a": 1}),
+        ("application/json, text/plain", '{"a": 1}'),
+        ("image/png, image/jpeg", '{"a": 1}'),
+    ],
+)
+def test_openapi_uri_parser_form_encoding_content_type(content_type, expected):
+    body_defn = {
+        "schema": {"type": "object", "properties": {"field": {}}},
+        "encoding": {"field": {"contentType": content_type}},
+    }
+    parser = OpenAPIURIParser([], body_defn)
+    assert parser.resolve_form({"field": ['{"a": 1}']}) == {"field": expected}
+
+
+@pytest.mark.parametrize(
     "parser_class, expected, query_in, collection_format",
     [
         (Swagger2URIParser, ["d", "e", "f"], PATH1, CSV),
