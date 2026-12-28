@@ -1,3 +1,4 @@
+import copy
 import json
 import logging
 import typing as t
@@ -96,9 +97,10 @@ class DefaultsJSONRequestBodyValidator(JSONRequestBodyValidator):
         validate_properties = validator_class.VALIDATORS["properties"]
 
         def set_defaults(validator, properties, instance, schema):
-            for property, subschema in properties.items():
-                if "default" in subschema:
-                    instance.setdefault(property, subschema["default"])
+            if validator.is_type(instance, "object"):
+                for property, subschema in properties.items():
+                    if "default" in subschema and property not in instance:
+                        instance[property] = copy.deepcopy(subschema["default"])
 
             yield from validate_properties(validator, properties, instance, schema)
 
