@@ -3,6 +3,7 @@ from io import BytesIO
 from typing import List
 
 import pytest
+from connexion.resolver import Resolver
 
 
 def test_parameter_validation(simple_app):
@@ -344,6 +345,101 @@ def test_formdata_file_upload_bad_request(simple_app):
         "Missing formdata parameter 'file'",
         "'file' is a required property",  # OAS3
     ]
+
+
+# A `None` filename makes httpx send the part as a regular text value.
+TEXT_PART = ("file", (None, "sometext"))
+FILE_PART = ("file", ("filename.txt", b"file contents"))
+
+
+@pytest.mark.parametrize(
+    "path, files",
+    [
+        pytest.param("/test-formData-file-upload", [TEXT_PART], id="single"),
+        pytest.param("/test-formData-multiple-file-upload", [TEXT_PART], id="array"),
+        pytest.param(
+            "/test-formData-multiple-file-upload",
+            [TEXT_PART, FILE_PART],
+            id="array-text-first",
+        ),
+        pytest.param(
+            "/test-formData-multiple-file-upload",
+            [FILE_PART, TEXT_PART],
+            id="array-file-first",
+        ),
+        pytest.param(
+            "/test-mixed-formData",
+            [("formData", (None, "test")), TEXT_PART],
+            id="mixed-form",
+        ),
+    ],
+)
+def test_formdata_file_upload_non_file_value(simple_app, path, files):
+    """Test that a text value sent for a file field is rejected as a bad request."""
+    app_client = simple_app.test_client()
+    resp = app_client.post(f"/v1.0{path}", files=files)
+    assert resp.status_code == 400, resp.text
+    assert resp.json()["detail"] == "Form field 'file' must be sent as a file"
+
+
+@pytest.mark.parametrize(
+    "content_type, file_format, request_kwargs",
+    [
+        pytest.param(
+            "multipart/form-data",
+            "base64",
+            {"files": {"file": (None, "c29tZXRleHQ=")}},
+            id="multipart-base64",
+        ),
+        pytest.param(
+            "application/x-www-form-urlencoded",
+            "binary",
+            {"data": {"file": "c29tZXRleHQ="}},
+            id="urlencoded-binary",
+        ),
+    ],
+)
+def test_formdata_text_accepted_for_encoded_file(
+    app_class, content_type, file_format, request_kwargs
+):
+    """Test that text is still accepted where file contents can be sent as text."""
+    spec = {
+        "openapi": "3.0.0",
+        "info": {"title": "Form data", "version": "1.0"},
+        "paths": {
+            "/upload": {
+                "post": {
+                    "operationId": "upload",
+                    "requestBody": {
+                        "content": {
+                            content_type: {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "file": {
+                                            "type": "string",
+                                            "format": file_format,
+                                        }
+                                    },
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "OK"}},
+                }
+            }
+        },
+    }
+
+    def upload(body):
+        return body
+
+    app = app_class(__name__)
+    app.add_api(spec, resolver=Resolver(lambda operation_id: upload))
+
+    resp = app.test_client().post("/upload", **request_kwargs)
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"file": "c29tZXRleHQ="}
 
 
 def test_formdata_file_upload_missing_param(simple_app):

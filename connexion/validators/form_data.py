@@ -17,6 +17,9 @@ logger = logging.getLogger("connexion.validators.form_data")
 class FormDataValidator(AbstractRequestBodyValidator):
     """Request body validator for form content types."""
 
+    # Whether the content type can carry files. If not, files can only be sent as text.
+    _supports_files = False
+
     def __init__(
         self,
         *,
@@ -66,6 +69,9 @@ class FormDataValidator(AbstractRequestBodyValidator):
                         "base64",
                     ]
 
+                # Files are replaced before validation, so reject other values here
+                self._validate_files(key, value, param_schema)
+
                 # Single file upload
                 if is_file(param_schema):
                     # Unpack if single file received
@@ -93,6 +99,30 @@ class FormDataValidator(AbstractRequestBodyValidator):
 
         return data
 
+    def _validate_files(
+        self, key: str, values: t.List[t.Union[str, UploadFile]], param_schema: dict
+    ) -> None:
+        """
+        Validate that only files were received for a form field defined as (an array of) files.
+
+        Fields with format `base64` are not checked, since they can be sent as text.
+
+        :raises: :class:`connexion.exceptions.BadRequestProblem`
+        """
+        if not self._supports_files:
+            return
+
+        if not any(
+            schema.get("type") == "string" and schema.get("format") == "binary"
+            for schema in (param_schema, param_schema.get("items", {}))
+        ):
+            return
+
+        if not all(isinstance(value, UploadFile) for value in values):
+            message = f"Form field '{key}' must be sent as a file"
+            logger.error(f"Validation error: {message}", extra={"validator": "body"})
+            raise BadRequestProblem(detail=message)
+
     def _validate(self, body: t.Any) -> t.Optional[dict]:  # type: ignore[return]
         if not isinstance(body, dict):
             raise BadRequestProblem("Parsed body must be a mapping")
@@ -117,6 +147,8 @@ class FormDataValidator(AbstractRequestBodyValidator):
 
 
 class MultiPartFormDataValidator(FormDataValidator):
+    _supports_files = True
+
     @property
     def _form_parser_cls(self):
         return MultiPartParser
