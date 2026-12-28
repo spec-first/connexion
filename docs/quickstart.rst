@@ -160,6 +160,11 @@ via the :code:`operationId`. You can change this behavior using different :code:
 :doc:`routing`. When the endpoint is called, connexion will take care of routing, security,
 request body and parameter parsing, and response serialization. All based on the specification.
 
+.. warning::
+
+    Your specification decides which Python functions are called, so treat it as code and only
+    load it from a trusted source. See :ref:`security:Trusting your specification`.
+
 You can add as many APIs as you want to a single application. The :code:`add_api()` method
 provides a lot of configuration options. When an option is provided both to the App and the API,
 the API value will take precedence.
@@ -198,17 +203,20 @@ You can run your application using an ASGI server such as `uvicorn`. If you defi
     # assuming your application is defined as ``app`` in ``run.py``
     $ uvicorn run:app
 
-Or with gunicorn (which is recommended in production).
+Or with gunicorn (which is recommended in production), using the uvicorn worker class from the
+`uvicorn-worker`_ package.
 
 .. code-block:: bash
 
+    $ pip install gunicorn uvicorn-worker
     # assuming your application is defined as ``app`` in ``run.py``
-    $ gunicorn -k uvicorn.workers.UvicornWorker run:app
+    $ gunicorn -k uvicorn_worker.UvicornWorker run:app
 
 See the `uvicorn documentation`_ for more details or check this
 `overview of available ASGI servers`_ for other options.
 
 .. _overview of available ASGI servers: https://asgi.readthedocs.io/en/latest/implementations.html#servers
+.. _uvicorn-worker: https://github.com/Kludex/uvicorn-worker
 
 
 If you installed connexion using :code:`connexion[uvicorn]`, you can run it using the

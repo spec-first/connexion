@@ -98,7 +98,7 @@ Instead, you need to run the Connexion application using an ASGI server:
 
 .. code-block:: bash
 
-    $ gunicorn -k uvicorn.workers.UvicornWorker hello:app
+    $ gunicorn -k uvicorn_worker.UvicornWorker hello:app
 
 .. warning::
 

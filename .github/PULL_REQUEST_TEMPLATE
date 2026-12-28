@@ -1,9 +1,13 @@
-Fixes # .
+Fixes #
+
+Proposed changes:
 
 
+AI disclosure:
 
-Changes proposed in this pull request:
-
- -
- -
- -
+<!--
+If you used AI tools, name each tool and briefly describe what it helped with
+and how much of the work it did. If you didn't use any AI tools, write
+"No AI tools were used."
+See https://github.com/spec-first/connexion/blob/main/AI_POLICY.md
+-->

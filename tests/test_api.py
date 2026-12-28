@@ -52,38 +52,38 @@ def test_api_base_path_slash():
     assert api.blueprint.url_prefix == ""
 
 
-def test_remote_api():
+def test_remote_api(monkeypatch):
+    def fake_get(url):
+        response = MagicMock()
+        response.text = (
+            TEST_FOLDER / "fixtures/simple" / url.rsplit("/", 1)[-1]
+        ).read_text()
+        return response
+
+    requests_get = MagicMock(side_effect=fake_get)
+    monkeypatch.setattr("connexion.json_schema.requests.get", requests_get)
+
     api = FlaskApi(
-        Specification.load(
-            "https://raw.githubusercontent.com/spec-first/connexion/165a915/tests/fixtures/simple/swagger.yaml"
-        ),
+        Specification.load("https://example.com/swagger.yaml"),
         base_path="/api/v1.0",
     )
+    requests_get.assert_called_with("https://example.com/swagger.yaml")
     assert api.blueprint.name == "/api/v1_0"
     assert api.blueprint.url_prefix == "/api/v1.0"
 
-    api2 = FlaskApi(
-        Specification.load(
-            "https://raw.githubusercontent.com/spec-first/connexion/165a915/tests/fixtures/simple/swagger.yaml"
-        )
-    )
+    api2 = FlaskApi(Specification.load("https://example.com/swagger.yaml"))
     assert api2.blueprint.name == "/v1_0"
     assert api2.blueprint.url_prefix == "/v1.0"
 
     api3 = FlaskApi(
-        Specification.load(
-            "https://raw.githubusercontent.com/spec-first/connexion/165a915/tests/fixtures/simple/openapi.yaml"
-        ),
+        Specification.load("https://example.com/openapi.yaml"),
         base_path="/api/v1.0",
     )
+    requests_get.assert_called_with("https://example.com/openapi.yaml")
     assert api3.blueprint.name == "/api/v1_0"
     assert api3.blueprint.url_prefix == "/api/v1.0"
 
-    api4 = FlaskApi(
-        Specification.load(
-            "https://raw.githubusercontent.com/spec-first/connexion/165a915/tests/fixtures/simple/openapi.yaml"
-        )
-    )
+    api4 = FlaskApi(Specification.load("https://example.com/openapi.yaml"))
     assert api4.blueprint.name == "/v1_0"
     assert api4.blueprint.url_prefix == "/v1.0"
 

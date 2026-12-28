@@ -13,8 +13,10 @@ from connexion.exceptions import (
 from connexion.lifecycle import ConnexionRequest
 from connexion.security import (
     NO_VALUE,
+    AbstractSecurityHandler,
     ApiKeySecurityHandler,
     BasicSecurityHandler,
+    BearerSecurityHandler,
     OAuthSecurityHandler,
     SecurityHandlerFactory,
 )
@@ -263,6 +265,131 @@ async def test_verify_apikey_scopes():
         )
 
         assert await wrapped_func(request) == {"sub": "foo"}
+
+
+async def test_verify_basic_scopes():
+    def basic_info(username, password, required_scopes=None):
+        if username == "foo" and password == "bar" and required_scopes == ["admin"]:
+            return {"sub": "foo"}
+        return None
+
+    security_handler = BasicSecurityHandler()
+    scheme_basic = {"type": "http", "scheme": "basic"}
+
+    with patch.object(
+        security_handler, "_resolve_func", return_value=basic_info
+    ) as mock_resolve_func:
+        wrapped_func = security_handler.get_fn(scheme_basic, ["admin"])
+        mock_resolve_func.assert_called_once()
+
+    request = ConnexionRequest(
+        scope={"type": "http", "headers": [[b"authorization", b"Basic Zm9vOmJhcg=="]]}
+    )
+
+    assert await wrapped_func(request) == {"sub": "foo"}
+
+
+async def test_verify_bearer_scopes():
+    def bearer_info(token, required_scopes=None):
+        if token == "123" and required_scopes == ["admin"]:
+            return {"sub": "foo"}
+        return None
+
+    security_handler = BearerSecurityHandler()
+    scheme_bearer = {"type": "http", "scheme": "bearer"}
+
+    with patch.object(
+        security_handler, "_resolve_func", return_value=bearer_info
+    ) as mock_resolve_func:
+        wrapped_func = security_handler.get_fn(scheme_bearer, ["admin"])
+        mock_resolve_func.assert_called_once()
+
+    request = ConnexionRequest(
+        scope={"type": "http", "headers": [[b"authorization", b"Bearer 123"]]}
+    )
+
+    assert await wrapped_func(request) == {"sub": "foo"}
+
+
+async def test_custom_handler_receives_scopes():
+    def custom_info(required_scopes=None):
+        if required_scopes == ["admin"]:
+            return {"sub": "foo"}
+        return None
+
+    class CustomSecurityHandler(AbstractSecurityHandler):
+        def _resolve_func(self, security_scheme):
+            return custom_info
+
+    wrapped_func = CustomSecurityHandler().get_fn({"type": "custom"}, ["admin"])
+
+    request = ConnexionRequest(scope={"type": "http", "headers": []})
+
+    assert await wrapped_func(request) == {"sub": "foo"}
+
+
+async def test_custom_handler_passes_credentials_to_base_checker():
+    def custom_info(token, required_scopes=None):
+        if token == "123" and required_scopes == ["admin"]:
+            return {"sub": "foo"}
+        return None
+
+    class CustomSecurityHandler(AbstractSecurityHandler):
+        def _get_verify_func(self, custom_info_func, required_scopes=None):
+            check = super()._get_verify_func(custom_info_func, required_scopes)
+
+            def wrapper(request):
+                return check(request, request.headers["x-token"])
+
+            return wrapper
+
+        def _resolve_func(self, security_scheme):
+            return custom_info
+
+    wrapped_func = CustomSecurityHandler().get_fn({"type": "custom"}, ["admin"])
+
+    request = ConnexionRequest(
+        scope={"type": "http", "headers": [[b"x-token", b"123"]]}
+    )
+
+    assert await wrapped_func(request) == {"sub": "foo"}
+
+
+def test_custom_handler_without_scopes_is_deprecated():
+    class LegacySecurityHandler(BasicSecurityHandler):
+        def _get_verify_func(self, basic_info_func):
+            return super()._get_verify_func(basic_info_func)
+
+        def _resolve_func(self, security_scheme):
+            return lambda username, password: {"sub": username}
+
+    with pytest.warns(DeprecationWarning, match="required_scopes"):
+        wrapped_func = LegacySecurityHandler().get_fn({"type": "basic"}, ["admin"])
+
+    assert wrapped_func is not None
+
+
+async def test_custom_required_scopes_kw_still_receives_scopes(recwarn):
+    def basic_info(username, password, roles=None):
+        if roles == ["admin"]:
+            return {"sub": username}
+        return None
+
+    class RolesSecurityHandler(BasicSecurityHandler):
+        required_scopes_kw = "roles"
+
+        def _resolve_func(self, security_scheme):
+            return basic_info
+
+    wrapped_func = RolesSecurityHandler().get_fn({"type": "basic"}, ["admin"])
+
+    assert not [w for w in recwarn if issubclass(w.category, DeprecationWarning)]
+
+    request = ConnexionRequest(
+        scope={"type": "http", "headers": [[b"authorization", b"Basic Zm9vOmJhcg=="]]}
+    )
+
+    assert await wrapped_func(request) == {"sub": "foo"}
 
 
 async def test_multiple_schemes():

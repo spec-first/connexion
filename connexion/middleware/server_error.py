@@ -25,12 +25,13 @@ class ServerErrorMiddleware(StarletteServerErrorMiddleware):
             t.Callable[[ConnexionRequest, Exception], MaybeAwaitable[ConnexionResponse]]
         ] = None,
     ):
-        handler = connexion_wrapper(handler) if handler else None
+        handler = connexion_wrapper(handler or self.common_error_handler)
         super().__init__(next_app, handler=handler)
 
     @staticmethod
-    @connexion_wrapper
-    def error_response(_request: ConnexionRequest, exc: Exception) -> ConnexionResponse:
+    def common_error_handler(
+        _request: ConnexionRequest, exc: Exception
+    ) -> ConnexionResponse:
         """Default handler for any unhandled Exception"""
         logger.error("%r", exc, exc_info=exc)
         return InternalServerError().to_problem()
