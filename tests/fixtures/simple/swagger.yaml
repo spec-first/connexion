@@ -601,6 +601,25 @@ paths:
         '200':
           description: OK
 
+  /parameters-in-root-path-overridden:
+    parameters:
+      - in: query
+        name: title
+        type: string
+        maxLength: 3
+        required: true
+    get:
+      summary: Test an operation parameter overriding a path parameter
+      operationId: fakeapi.hello.overridden_path_parameters_in_get_method
+      parameters:
+        - in: query
+          name: title
+          type: string
+          required: true
+      responses:
+        '200':
+          description: Everything is OK
+
   /goodday/{name}:
     post:
       summary: Generate good day greeting

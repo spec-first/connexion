@@ -83,7 +83,12 @@ class OpenAPIOperation(AbstractOperation):
 
         self._parameters = operation.get("parameters", [])
         if path_parameters:
-            self._parameters += path_parameters
+            # Build a new list: the operation's list belongs to the shared spec.
+            # Operation parameters override path parameters with the same name and location.
+            overridden = {(p["name"], p["in"]) for p in self._parameters}
+            self._parameters = self._parameters + [
+                p for p in path_parameters if (p["name"], p["in"]) not in overridden
+            ]
 
         self._responses = operation.get("responses", {})
 

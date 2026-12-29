@@ -7,6 +7,7 @@ import pytest
 from connexion import FlaskApi
 from connexion.exceptions import InvalidSpecification, ResolverError
 from connexion.jsonifier import Jsonifier
+from connexion.resolver import Resolver
 from connexion.spec import Specification, canonical_base_path
 from yaml import YAMLError
 
@@ -211,6 +212,25 @@ def test_relative_refs(relative_refs, spec):
 
     assert "$ref" in jsonifier.dumps(cloned_specification.raw)
     assert "$ref" not in jsonifier.dumps(cloned_specification.spec)
+
+
+def test_path_level_parameters_do_not_modify_specification(spec):
+    specification = Specification.load(TEST_FOLDER / "fixtures/simple" / spec)
+    path = "/parameters-in-root-path-overridden"
+    operation_spec = specification.get_operation(path, "get")
+    expected = list(operation_spec["parameters"])
+
+    # Every middleware builds its own operation from the same specification
+    operations = [
+        specification.operation_cls.from_spec(
+            specification, path=path, method="get", resolver=Resolver()
+        )
+        for _ in range(3)
+    ]
+
+    assert operation_spec["parameters"] == expected
+    for operation in operations:
+        assert operation.parameters == expected
 
 
 @pytest.fixture

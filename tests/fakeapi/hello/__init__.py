@@ -446,6 +446,10 @@ def path_parameters_in_get_method(title):
     return [title], 200, {}
 
 
+def overridden_path_parameters_in_get_method(title):
+    return [title], 200, {}
+
+
 def test_default_mismatch_definition(age):
     return "OK"
 

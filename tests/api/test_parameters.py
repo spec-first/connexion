@@ -445,6 +445,13 @@ def test_parameters_defined_in_path_level(simple_app):
     assert resp.status_code == 400
 
 
+def test_operation_parameters_override_path_level(simple_app):
+    app_client = simple_app.test_client()
+    resp = app_client.get("/v1.0/parameters-in-root-path-overridden?title=nice-get")
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == ["nice-get"]
+
+
 def test_array_in_path(simple_app):
     app_client = simple_app.test_client()
     resp = app_client.get("/v1.0/test-array-in-path/one_item")
