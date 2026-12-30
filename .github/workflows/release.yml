@@ -23,7 +23,7 @@ jobs:
         python-version: 3.12
 
     - name: Update version
-      run: sed -i "s/^version = .*/version = '${{github.ref_name}}'/" pyproject.toml
+      run: uv version --frozen -- "$GITHUB_REF_NAME"
 
     - name: Build a binary wheel and a source tarball
       run: uv build
